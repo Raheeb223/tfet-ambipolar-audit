@@ -313,7 +313,7 @@ def check_conversions(M):
         ratio_min = (chk[f"dI_{r.variant}_gate_min"][ok_rows] / chk.dI_meas_hi[ok_rows]).min()
         bad += int(abs(ratio_min / r.ratio_min - 1) > 1e-9 or (ratio_min > 1) != bool(r.excluded))
     tags = {"nominal": "Nom", "m_0.5": "Mhalf", "m_1.0": "Mone", "m_2.0": "Mtwo",
-            "no_field_enh": "Srh", "sigma_1e-16": "SigLow", "gauss_mid": "Gauss"}
+            "no_field_enh": "Srh", "sigma_1e-16": "SigLow", "gauss_mid": "Gauss", "schenk": "Schenk"}
     # the paper quotes "at least <Lo>": Lo must not exceed the true minimum (and Hi must not
     # undercut the true maximum), each within two significant figures
     for _, r in summ.iterrows():
@@ -355,7 +355,7 @@ def check_ensemble(M):
     ok = (n_mod == n_path * n_par * n_it == int(M["EnsN"]) and len(e) == n_mod * e.device.nunique() * e.Vg.nunique())
     recs.append(record("D", f"{n_path} x {n_par} x {n_it} = {n_mod} models; {len(e)} rows = models x 4 devices x 3 biases",
                        len(e), 0, 0, ok, ""))
-    weak = {"m_1.0", "m_2.0", "no_field_enh"}
+    weak = {"m_1.0", "m_2.0", "no_field_enh", "schenk"}      # not Hurkx-type with m* <= 0.5
     n_strong = n_path * n_par * (n_it - len(weak))
     recs.append(record("D", f"Hurkx-type subset: {n_path} x {n_par} x {n_it - len(weak)} = {n_strong}", 1, 0, 0,
                        n_strong == int(M["EnsNstrong"]), ""))

@@ -74,6 +74,8 @@ IT_VARIANTS = {
     "damage_x10_5nm": {"damage_ratio": 10.0, "damage_length_cm": 5e-7},
     "damage_x10_20nm": {"damage_ratio": 10.0, "damage_length_cm": 2e-6},
     "gate_only": {"gate_only": True},
+    # a different model class: Schenk multiphonon field enhancement (src.physics.schenk_tat)
+    "schenk": {"enhancement": "schenk"},
     "no_field_enh": {"field_enhanced": False},
 }
 # variants that change only the scale of a (D_it axis), not its device or bias dependence

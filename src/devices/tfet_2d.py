@@ -584,6 +584,16 @@ def btbt_from_terms(terms, A, B):
     return float(np.sum(w[ok] * A * F[ok] ** pw * np.exp(-B / F[ok])))
 
 
+def interface_gamma(it, F, dE, T, m):
+    """Field-enhancement factor of the interface rate: Hurkx (default) or Schenk multiphonon
+    (interface_traps.enhancement = "schenk", src.physics.schenk_tat; same band-to-trap energy
+    range dE, so the two differ only in the enhancement model)."""
+    if it.get("enhancement", "hurkx") == "schenk":
+        from src.physics import schenk_tat
+        return schenk_tat.gamma_schenk_tab(F, dE, T, m_rel=it.get("m_tunnel_schenk", schenk_tat.M_SCHENK))
+    return hurkx_tat.gamma_fast(F, dE, T, m)
+
+
 def interface_levels(it, Eg):
     """Trap levels (eV from midgap) and their spacing: n_levels across the gap, ends dropped."""
     Et = np.linspace(-0.5 * Eg, 0.5 * Eg, it["n_levels"])[1:-1]
@@ -617,8 +627,8 @@ def interface_generation(sol, cfg, F_if, ni, Eg, Nc, Nv, kT, per_x=False):
         N = it["D_it_cm2eV"] * dit_shape(it, e, Eg) * dEt * space
         n1, p1 = ni * np.exp(e / kT), ni * np.exp(-e / kT)
         if it["field_enhanced"]:
-            gn = hurkx_tat.gamma_fast(F_if, hurkx_tat.tunneling_energy_range(n, ni, Nc, kT, 0.5 * Eg - e), sol.T, m)
-            gp = hurkx_tat.gamma_fast(F_if, hurkx_tat.tunneling_energy_range(p, ni, Nv, kT, 0.5 * Eg + e), sol.T, m)
+            gn = interface_gamma(it, F_if, hurkx_tat.tunneling_energy_range(n, ni, Nc, kT, 0.5 * Eg - e), sol.T, m)
+            gp = interface_gamma(it, F_if, hurkx_tat.tunneling_energy_range(p, ni, Nv, kT, 0.5 * Eg + e), sol.T, m)
         else:
             gn = gp = 0.0
         # hurkx_srh_rate with tau_n = 1/(sigma_n v N), tau_p = 1/(sigma_p v N), multiplied out
