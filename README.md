@@ -69,6 +69,12 @@ That module also turns on DEVSIM's 128-bit extended precision; without it, low c
                                                      # tox3, lg30, nd5e19, vd05), ~10 min each
 .venv\Scripts\python -m src.audit.model_form --parts slopes btbt ensemble floors spatial validation  # model-form ensemble
 .venv\Scripts\python -m src.audit.qf_validity           # quasi-Fermi-level validity map
+.venv\Scripts\python -m src.audit.run_audit --audit configs/geom_sg.yaml   # single-gate SOI architecture
+.venv\Scripts\python -m src.audit.dd_check              # self-consistent 2D drift-diffusion vs fixed-QF (~2 h)
+.venv\Scripts\python -m src.audit.dd_check --mu high --tag muhigh --dits 0 1e12   # bulk-mobility bound
+.venv\Scripts\python -m src.audit.dd_check --mu doping --tag mudoping --dits 0 1e11 1e12   # Masetti mobility
+.venv\Scripts\python -m src.validation.ding2014 --add-variants   # trap variants added after the solve
+.venv\Scripts\python -m src.analysis.dd_numbers         # Table dd, numbers_dd.tex
 .venv\Scripts\python -m src.analysis.robustness_figs    # fig_robust, claim/device/trap-model tables
 .venv\Scripts\python -m src.validation.holdout score   # score holdout measurements against the frozen predictions (docs/holdout_protocol.md)
 # last: independent re-derivation of every derived number (exit code 1 if any check fails)
@@ -95,8 +101,10 @@ src/devsim_env.py   DEVSIM import with MKL + extended precision
 src/materials/      Si Eg(T), ni(T); SiGe bandgap relations
 src/physics/        kane_btbt.py (local Kane), nonlocal_btbt.py (path-based Kane),
                     nonlocal_field_paths.py (gradient-at-start and angle-complete 2D paths),
-                    hurkx_tat.py (Hurkx field-enhanced SRH, quadrature Gamma)
-src/devices/        diode_1d.py (1D p+/n+ diode), tfet_2d.py (2D DG-TFET, generation post-processing)
+                    hurkx_tat.py (Hurkx field-enhanced SRH, quadrature Gamma),
+                    schenk_tat.py (Schenk multiphonon enhancement, Boltzmann form, tabulated)
+src/devices/        diode_1d.py (1D p+/n+ diode), tfet_2d.py (2D DG-TFET, generation post-processing),
+                    tfet_dd.py (self-consistent drift-diffusion with nonlocal BTBT + TAT generation)
 src/dataio/         digitized-data loader; enforces "never calibrate on validation data"
 src/dataio/         plot_digitizer.py (vector/raster), extract_literature.py (all curves)
 src/calibration/    btbt_calibration.py (junction J(F) fit of local and nonlocal Kane)
@@ -104,7 +112,8 @@ src/validation/     wan2011.py (frozen-model validation on measured SOI TFETs), 
                     holdout.py (pre-registered holdout test of the trap model),
                     ding2014.py (post-hoc check on a measured radiation-induced trap increase)
 src/audit/          run_audit.py (solve + cache + scenarios), metrics.py, charged_traps.py,
-                    model_form.py (structural ensemble), qf_validity.py (transport validity)
+                    model_form.py (structural ensemble), qf_validity.py (transport validity),
+                    dd_check.py (self-consistent DD vs fixed quasi-Fermi post-processing)
 src/uq/             btbt_uq.py (Monte Carlo over the calibration covariance)
 src/analysis/       figures.py, validation_figs.py, checks_numbers.py, coverage.py, extval_figs.py,
                     math_checks.py (closed-form, independent re-derivation of the derived numbers),
@@ -173,6 +182,18 @@ results/            generated outputs (git-ignored; regenerate from scripts)
 - **Hurkx ΔE** = min(E_band − E_t, kT ln(N/n)) is a common simplification, not yet checked
   line-by-line against Hurkx 1992. Its consequences are bounded by the model-form ensemble
   (tunneling mass, spectra, cross-sections, plain SRH).
+- **Transport-limited trap current near the off state.** The self-consistent DD solution
+  (`src/audit/dd_check.py`) agrees with the fixed-QF post-processing without traps, but at
+  -0.2 V and D_it = 1e12 the post-processed trap current is 1e2-5e3x too large: the generated
+  carriers are not removed fast enough, np -> ni^2, and I - I0 grows as D_it^(0.04-0.28).
+  D_x at -0.2 V stays < 1e11 for all techniques; the near-off-state losses are upper bounds.
+  Mobility: constant low (70/50) and bulk (1417/470 cm^2/Vs) bounds plus doping-dependent
+  Masetti (1983); no field or surface (Lombardi-type) degradation, which would move the result
+  towards the low-mobility bound. `qf_validity.py`
+  cannot see this because it integrates the trap-free carrier densities.
+- **Schenk multiphonon TAT:** tunneling mass 0.25 m0 is an ASSUMPTION (neither source gives
+  it); S = 3.5, hw = 68 meV from Mendez et al. arXiv:2410.17408. Evaluated from a bicubic
+  table in (log10 F, Et) cached in results/cache/ (<1e-3 vs direct quadrature, tested).
 - **Traps are uncharged** in the main audit (linear in D_it); `charged_traps.py` checks the
   self-consistent case (|dS| <= 0.16 decade up to 1e12, 0.37 at 5e12).
 - **Not in the 2D model:** Fermi-Dirac statistics, bandgap narrowing, Auger generation, band

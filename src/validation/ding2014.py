@@ -45,7 +45,7 @@ D_REF = 1.0e11
 DNIT = 2.3e11                    # [D] Table I, cm^-2
 NIT_PRE = 3.7e10                 # [D] Fig. 8 / eq. (1): I_cp,max ~ 1.2e-10 A, f = 500 kHz, A_g = 4 um^2
 DE_CP = (0.3, 0.6)               # eV, ASSUMPTION (Groeseneken 1984 window, as in the paper)
-VARIANTS = ("nominal", "m_0.5", "m_1.0", "m_2.0", "no_field_enh", "sigma_1e-16", "gauss_mid")
+VARIANTS = ("nominal", "m_0.5", "m_1.0", "m_2.0", "no_field_enh", "sigma_1e-16", "gauss_mid", "schenk")
 I_ANCHOR = 1.5e-13               # A/um: lowest current on the measured 500-kHz pre-irradiation curve
 ALIGN_DV = 0.1                   # V, ASSUMPTION: uncertainty of the bias alignment, scanned +-
 GEN = os.path.join("paper", "generated")
@@ -100,6 +100,21 @@ def run(offsets=OFFSETS_NM):
     df = pd.DataFrame(rows)
     os.makedirs(OUT, exist_ok=True)
     df.to_csv(os.path.join(OUT, "ding2014_sim.csv"), index=False)
+    return df
+
+
+def add_variants(offsets=OFFSETS_NM):
+    """Fill trap-slope columns of variants added after the solve from the cached solutions
+    (no re-solve; same post-processing as run())."""
+    path = os.path.join(OUT, "ding2014_sim.csv")
+    df = pd.read_csv(path)
+    for off in offsets:
+        cfg, sols = t.load_saved(os.path.join(OUT, "cache", f"ding_off{off:g}.npz"))
+        for s in sols:
+            sel = np.isclose(df.offset_nm, off) & np.isclose(df.Vg, s.Vg)
+            for k, v in trap_slopes(s, cfg, t.field_magnitude(s)).items():
+                df.loc[sel, k] = v
+    df.to_csv(path, index=False)
     return df
 
 
@@ -235,7 +250,8 @@ def write_numbers(meas, delta, summ, df):
          "DingPreTailNom": fmt(R.loc["nominal", "pre_tail_ratio_min"]),
          "DingPreTailMtwo": fmt(R.loc["m_2.0", "pre_tail_ratio_min"])}
     for v, k in (("nominal", "Nom"), ("m_0.5", "Mhalf"), ("m_1.0", "Mone"), ("m_2.0", "Mtwo"),
-                 ("no_field_enh", "Srh"), ("sigma_1e-16", "SigLow"), ("gauss_mid", "Gauss")):
+                 ("no_field_enh", "Srh"), ("sigma_1e-16", "SigLow"), ("gauss_mid", "Gauss"),
+                 ("schenk", "Schenk")):
         m[f"DingRatio{k}Lo"] = sig2(R.loc[v, "ratio_min"], "floor")
         m[f"DingRatio{k}Hi"] = sig2(R.loc[v, "ratio_max"], "ceil")
     os.makedirs(GEN, exist_ok=True)
@@ -290,9 +306,12 @@ def main():
     ap = argparse.ArgumentParser()
     ap.add_argument("--run", action="store_true")
     ap.add_argument("--analyse", action="store_true")
+    ap.add_argument("--add-variants", action="store_true", help="fill new variants from the cache")
     a = ap.parse_args()
     if a.run:
         run()
+    if a.add_variants:
+        add_variants()
     if a.analyse or not a.run:
         analyse()
 

@@ -33,6 +33,7 @@ DEVICE_SETS = {                       # label -> table.csv of a calibrated 300 K
     "$L_g=30$\\,nm": "results/geom/lg30",
     "$N_D=5\\times10^{19}$": "results/geom/nd5e19",
     "$V_{DS}=0.5$\\,V": "results/geom/vd05",
+    "Single-gate SOI": "results/geom/sg",
 }
 CLAIM_TEXT = {
     "C1_Dx02_below_1e11_all": "$\\Dx<10^{11}$ for all four techniques at \\SI{-0.2}{V}",
@@ -53,6 +54,7 @@ IT_LABEL = {
     "gauss_dn0.3": "Gaussian, $E_i-0.3$\\,eV", "damage_x10": "$10\\times$ damage, 10\\,nm",
     "damage_x10_5nm": "$10\\times$ damage, 5\\,nm", "damage_x10_20nm": "$10\\times$ damage, 20\\,nm",
     "gate_only": "no spacer-interface traps",
+    "schenk": "Schenk multiphonon ($S=3.5$, 68\,meV)",
     "no_field_enh": "no field enhancement (plain SRH)",
 }
 
@@ -158,13 +160,15 @@ def main():
     N["EnsDxTwoMaxSrh"] = _dx(e02.Dx.max())
     # nominal path and BTBT parameters, one interface variant: D_x range over the techniques
     base = e02[(e02.path == "rows_cols_max") & (e02.params == "nominal")]
-    for v, tag in (("nominal", "Nom"), ("m_1.0", "Mone"), ("m_2.0", "Mtwo"), ("no_field_enh", "Srh")):
+    for v, tag in (("nominal", "Nom"), ("m_1.0", "Mone"), ("m_2.0", "Mtwo"), ("no_field_enh", "Srh"),
+                   ("schenk", "Schenk")):
         g = base[base["it"] == v].Dx
         N[f"DxTwo{tag}Lo"], N[f"DxTwo{tag}Hi"] = _dx(g.min()), _dx(g.max())
         N[f"DxTwo{tag}LogLo"], N[f"DxTwo{tag}LogHi"] = f"{np.log10(g.min()):.0f}", f"{np.log10(g.max()):.0f}"
     # claims that hold in every model whose interface variant has Hurkx-type enhancement with m* <= 0.5
-    strong_set = cl[~cl["it"].isin(["no_field_enh", "m_1.0", "m_2.0"])]
+    strong_set = cl[~cl["it"].isin(["no_field_enh", "m_1.0", "m_2.0", "schenk"])]
     N["EnsNstrong"] = str(len(strong_set))
+    N["EnsNitStrong"] = str(strong_set["it"].nunique())
     strong = strong_set.drop(columns=["path", "params", "it"]).mean()
     for i, c in enumerate(mf.CLAIMS, 1):
         N[f"ClaimEnsStrong{LET[i]}"] = f"{100 * strong[c]:.0f}"
@@ -180,7 +184,7 @@ def main():
     pv2 = ens[(ens.path == "rows_cols_max") & (ens["it"] == "nominal") & np.isclose(ens.Vg, -0.2)].pivot(
         index="params", columns="device", values="Dx")
     N["ParamsDxTwoShift"] = f"{np.abs(np.log10(pv2 / pv2.loc['nominal'])).to_numpy().max():.1f}"
-    minor = [v for v in mf.IT_VARIANTS if v not in ("nominal", "no_field_enh") and not v.startswith("m_")]
+    minor = [v for v in mf.IT_VARIANTS if v not in ("nominal", "no_field_enh", "schenk") and not v.startswith("m_")]
     pv3 = ens[(ens.path == "rows_cols_max") & (ens.params == "nominal") & np.isclose(ens.Vg, -0.2)].pivot(
         index="it", columns="device", values="Dx")
     N["ItMinorDxShift"] = f"{np.abs(np.log10(pv3.loc[minor] / pv3.loc['nominal'])).to_numpy().max():.1f}"
