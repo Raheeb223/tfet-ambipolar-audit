@@ -21,7 +21,7 @@ from src.validation.ding2014 import ALIGN_DV, sig2
 
 SRC = os.path.join("results", "transport_dd")
 CHECK = os.path.join("results", "validation", "ding2014_check.csv")
-KEYS = {"nominal": "Nom", "m_0.5": "Mhalf"}
+KEYS = {"nominal": "Nom", "m_0.5": "Mhalf", "sigma_1e-16": "SigLow", "gauss_mid": "Gauss", "schenk": "Schenk"}
 
 
 def load():
