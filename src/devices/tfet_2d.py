@@ -43,6 +43,7 @@ from devsim.python_packages.model_create import (  # noqa: E402
 from devsim.python_packages.simple_physics import CreateOxideContact, GetContactBiasName  # noqa: E402
 
 SI, OX = "si", "ox"
+BOX, SUB = "box", "substrate"
 SRC, DRN = "source", "drain"
 GATES = ("gate_s", "gate_d")
 _ids = itertools.count()
@@ -60,8 +61,20 @@ def gate_span(cfg):
 
 
 def single_gate(cfg):
-    """Single-gate SOI: the whole film is simulated, Neumann at the back (thick-BOX limit)."""
+    """Single-gate SOI: the whole film is simulated (one gate on top)."""
     return bool(cfg["geometry"].get("single_gate", False))
+
+
+def box_thickness(cfg):
+    """Buried oxide under a single-gate film (cm), with a grounded substrate contact below it.
+
+    0 (default) leaves the back surface field-free (Neumann), the thick-BOX limit. NOTE: that
+    limit is electrostatically identical to the symmetric half of a double-gate device of twice
+    the film thickness, so a distinct single-gate architecture needs t_box > 0.
+    """
+    if not single_gate(cfg):
+        return 0.0
+    return float(cfg["geometry"].get("t_box_cm", 0.0))
 
 
 def sim_thickness(cfg):
@@ -106,8 +119,14 @@ def _build(mesh, device, cfg):
         ds.add_2d_mesh_line(mesh=mesh, dir="x", pos=p, ps=ps, ns=ps)
     for p in (x0 - pad, x1 + pad):
         ds.add_2d_mesh_line(mesh=mesh, dir="x", pos=p, ps=pad, ns=pad)
-    for p, ps in ((-tox - pad, pad), (-tox, m["dy_ox_cm"] / r), (0.0, m["dy_si_interface_cm"] / r),
-                  (ts, m["dy_si_center_cm"] / r), (ts + pad, pad)):
+    tb = box_thickness(cfg)
+    ylines = [(-tox - pad, pad), (-tox, m["dy_ox_cm"] / r), (0.0, m["dy_si_interface_cm"] / r)]
+    if tb > 0:
+        # back interface meshed like the front one; BOX coarse in the middle
+        ylines += [(ts, m["dy_si_interface_cm"] / r), (ts + tb, m["dy_ox_cm"] / r * 4), (ts + tb + pad, pad)]
+    else:
+        ylines += [(ts, m["dy_si_center_cm"] / r), (ts + pad, pad)]
+    for p, ps in ylines:
         ds.add_2d_mesh_line(mesh=mesh, dir="y", pos=p, ps=ps, ns=ps)
 
     bl = 1e-12
@@ -116,6 +135,12 @@ def _build(mesh, device, cfg):
     ds.add_2d_region(mesh=mesh, material="Oxide", region=OX, xl=x0, xh=x1, yl=-tox, yh=0.0, bloat=bl)
     ds.add_2d_interface(mesh=mesh, name="si_ox", region0=SI, region1=OX, yl=0.0, yh=0.0,
                         xl=x0, xh=x1, bloat=bl)
+    if tb > 0:
+        ds.add_2d_region(mesh=mesh, material="Oxide", region=BOX, xl=x0, xh=x1, yl=ts, yh=ts + tb, bloat=bl)
+        ds.add_2d_interface(mesh=mesh, name="si_box", region0=SI, region1=BOX, yl=ts, yh=ts,
+                            xl=x0, xh=x1, bloat=bl)
+        ds.add_2d_contact(mesh=mesh, name=SUB, region=BOX, material="metal", xl=x0, xh=x1,
+                          yl=ts + tb, yh=ts + tb, bloat=bl)
     ds.add_2d_contact(mesh=mesh, name=SRC, region=SI, material="metal", xl=x0, xh=x0, yl=0.0, yh=ts, bloat=bl)
     ds.add_2d_contact(mesh=mesh, name=DRN, region=SI, material="metal", xl=x1, xh=x1, yl=0.0, yh=ts, bloat=bl)
     has_d = gm["dual_gate_length_cm"] > 0
@@ -260,13 +285,36 @@ def _ox_models(device, cfg):
     CreateEdgeModel(device, OX, "contactcharge_edge", "PotentialEdgeFlux")
 
 
-def _interface(device):
+def _interface(device, interfaces=("si_ox",)):
     name = "continuousPotential"
-    ds.interface_model(device=device, interface="si_ox", name=name, equation="Potential@r0-Potential@r1")
-    ds.interface_model(device=device, interface="si_ox", name=f"{name}:Potential@r0", equation="1")
-    ds.interface_model(device=device, interface="si_ox", name=f"{name}:Potential@r1", equation="-1")
-    ds.interface_equation(device=device, interface="si_ox", name="PotentialEquation",
-                          interface_model=name, type="continuous")
+    for itf in interfaces:
+        ds.interface_model(device=device, interface=itf, name=name, equation="Potential@r0-Potential@r1")
+        ds.interface_model(device=device, interface=itf, name=f"{name}:Potential@r0", equation="1")
+        ds.interface_model(device=device, interface=itf, name=f"{name}:Potential@r1", equation="-1")
+        ds.interface_equation(device=device, interface=itf, name="PotentialEquation",
+                              interface_model=name, type="continuous")
+
+
+def _box_models(device, cfg):
+    """SiO2 buried oxide (no traps at the back interface) and the grounded substrate contact.
+
+    ASSUMPTION: the substrate is held at V_sub (default 0 V) with its Fermi level at the Si
+    midgap (contact potential psi = V_sub), i.e. no back-gate work-function offset and no BOX
+    charge.
+    """
+    eps = cfg["dielectric"].get("eps_box", 3.9) * EPS0_F_PER_CM
+    ds.set_parameter(device=device, region=BOX, name="Permittivity", value=eps)
+    ds.set_parameter(device=device, region=BOX, name="ElectronCharge", value=Q)
+    CreateSolution(device, BOX, "Potential")
+    for name, expr in (("ElectricField", "(Potential@n0 - Potential@n1)*EdgeInverseLength"),
+                       ("PotentialEdgeFlux", "Permittivity * ElectricField")):
+        CreateEdgeModel(device, BOX, name, expr)
+        CreateEdgeModelDerivatives(device, BOX, name, expr, "Potential")
+    ds.equation(device=device, region=BOX, name="PotentialEquation", variable_name="Potential",
+                edge_model="PotentialEdgeFlux", variable_update="default")
+    ds.set_parameter(device=device, name=GetContactBiasName(SUB),
+                     value=float(cfg["geometry"].get("V_sub", 0.0)))
+    CreateOxideContact(device, BOX, SUB)
 
 
 def gate_offset(cfg, drain_side=False):
@@ -326,7 +374,11 @@ def build(cfg, verbose=False):
     for c in GATES[: 2 if dev.has_drain_gate else 1]:
         ds.set_parameter(device=dev.name, name=GetContactBiasName(c), value=0.0)
         CreateOxideContact(dev.name, OX, c)
-    _interface(dev.name)
+    if box_thickness(cfg) > 0:
+        _box_models(dev.name, cfg)
+        _interface(dev.name, ("si_ox", "si_box"))
+    else:
+        _interface(dev.name)
     dev.set_bias(0.0, 0.0)
     _solve()
     return dev

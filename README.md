@@ -69,10 +69,14 @@ That module also turns on DEVSIM's 128-bit extended precision; without it, low c
                                                      # tox3, lg30, nd5e19, vd05), ~10 min each
 .venv\Scripts\python -m src.audit.model_form --parts slopes btbt ensemble floors spatial validation  # model-form ensemble
 .venv\Scripts\python -m src.audit.qf_validity           # quasi-Fermi-level validity map
-.venv\Scripts\python -m src.audit.run_audit --audit configs/geom_sg.yaml   # single-gate SOI architecture
+.venv\Scripts\python -m src.audit.run_audit --audit configs/geom_sg.yaml   # thin-BOX single-gate SOI (25 nm BOX, grounded substrate)
 .venv\Scripts\python -m src.audit.dd_check              # self-consistent 2D drift-diffusion vs fixed-QF (~2 h)
 .venv\Scripts\python -m src.audit.dd_check --mu high --tag muhigh --dits 0 1e12   # bulk-mobility bound
 .venv\Scripts\python -m src.audit.dd_check --mu doping --tag mudoping --dits 0 1e11 1e12   # Masetti mobility
+.venv\Scripts\python -m src.audit.dd_ding --mu doping --tag mudoping   # self-consistent check of the irradiation exclusion (D_it = 0)
+.venv\Scripts\python -m src.audit.dd_ding --mu doping --variants nominal --traps-only --descending --tag mudoping_traps
+.venv\Scripts\python -m src.audit.dd_ding --mu doping --variants m_0.5 --traps-only --descending --tag mudoping_mhalf
+.venv\Scripts\python -m src.analysis.dd_ding_numbers    # numbers_dd_ding.tex (exclusion factors with transport)
 .venv\Scripts\python -m src.validation.ding2014 --add-variants   # trap variants added after the solve
 .venv\Scripts\python -m src.analysis.dd_numbers         # Table dd, numbers_dd.tex
 .venv\Scripts\python -m src.analysis.robustness_figs    # fig_robust, claim/device/trap-model tables

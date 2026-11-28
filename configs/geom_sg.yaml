@@ -1,7 +1,10 @@
 # CALIBRATED BTBT. Architecture check (does the framework transfer to a different gate
-# architecture?): single-gate SOI instead of double gate. The whole 10 nm film is simulated
-# with one gate on top and a Neumann back surface (thick-BOX limit, as for the measured SOI
-# devices of configs/wan2011_*.yaml). ASSUMPTION: same doping, gate stack and techniques.
+# architecture?): thin-BOX single-gate SOI instead of double gate. The whole 10 nm film is
+# simulated with one gate on top, a 25 nm SiO2 buried oxide below it and a grounded substrate
+# (FD-SOI-type). A field-free back surface (t_box = 0) would NOT be a different architecture:
+# it is the symmetric half of the 20 nm double-gate variant (geom_tsi20.yaml).
+# ASSUMPTION: same doping, gate stack and techniques; substrate at 0 V with midgap Fermi
+# level; no traps or charge at the back interface.
 # Same five devices, techniques and scenarios as audit_calibrated.yaml, 300 K, reduced set.
 base_config: configs/tfet_2d.yaml
 out_dir: results/geom/sg
@@ -10,6 +13,7 @@ calibration: results/calibration/btbt_calibration.json
 mesh_refine: 2
 common_changes:
   geometry.single_gate: true
+  geometry.t_box_cm: 2.5e-6
 
 bias:
   V_drain: 1.0

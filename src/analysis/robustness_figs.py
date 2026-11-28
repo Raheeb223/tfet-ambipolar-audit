@@ -318,7 +318,7 @@ def main():
 def fig_robust(ens, devs):
     u02 = pd.read_csv(os.path.join("results", "uq", "uq_summary_Vg-0.2.csv"))
     u02 = u02[(u02.model == "nonlocal") & np.isclose(u02.T_K, 300.0)].set_index("device")
-    fig, axs = plt.subplots(1, 3, figsize=(7.16, 2.3))
+    fig, axs = plt.subplots(1, 3, figsize=(7.16, 2.55))
     xs = np.arange(len(TECHS))
     nom = ens[(ens.path == "rows_cols_max") & (ens.params == "nominal") & (ens["it"] == "nominal")]
     enh = ens[ens["it"] != "no_field_enh"]
@@ -351,10 +351,13 @@ def fig_robust(ens, devs):
     axs[0].plot([], [], color="C0", lw=2.2, label="model-form envelope")
     axs[0].plot([], [], color="0.75", lw=5, label="incl. plain SRH")
     axs[0].plot([], [], "s", mfc="none", mec="0.3", ms=2.8, label="device matrix")
-    axs[0].legend(loc="upper left", fontsize=5.5, frameon=False)
+    # legend below the panels, so that it never covers data
+    h, lab = axs[0].get_legend_handles_labels()
+    fig.legend(h, lab, loc="lower center", ncol=5, fontsize=6.5, frameon=False,
+               bbox_to_anchor=(0.5, 0.0))
     for ax, t in zip(axs, "abc"):
         ax.text(0.02, 0.02, f"({t})", transform=ax.transAxes, fontsize=7)
-    fig.tight_layout()
+    fig.tight_layout(rect=(0, 0.08, 1, 1))
     _save(fig, "fig_robust")
 
 

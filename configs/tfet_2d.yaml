@@ -16,7 +16,8 @@ geometry:
   # gate covers [gate_x0, gate_x1]; channel is [0, L_gate]
   gate_overlap_source_cm: 0.0   # gate edge aligned with source junction
   gate_underlap_drain_cm: 0.0   # technique: gate-drain underlap (>0 shortens the gate)
-  single_gate: false          # true: single-gate SOI, whole film, Neumann back (configs/geom_sg.yaml)
+  single_gate: false          # true: single-gate SOI, whole film simulated (configs/geom_sg.yaml)
+  t_box_cm: 0.0               # single gate only: buried oxide + grounded substrate (0: field-free back)
 
 dielectric:
   eps_gate: 25.0              # HfO2 over the whole gate (reference)

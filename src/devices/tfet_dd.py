@@ -452,6 +452,14 @@ def _first_point(dd, cfg, nodes, verbose=False):
         f = min(1.0, f * fac)
 
 
+class SweepError(RuntimeError):
+    """Gate continuation failed; `partial` holds the points solved before the failure."""
+
+    def __init__(self, msg, partial):
+        super().__init__(msg)
+        self.partial = partial
+
+
 def sweep(cfg, Vg_list, Vd=None, step=0.05, min_step=0.005, verbose=False, mu_n=MU_N, mu_p=MU_P):
     """Self-consistent solutions along a gate sweep (ordered from the off state outwards).
 
@@ -489,7 +497,7 @@ def sweep(cfg, Vg_list, Vd=None, step=0.05, min_step=0.005, verbose=False, mu_n=
                     dd.set_bias(V, Vd)
                     h /= 2.0
                     if h < min_step:
-                        raise RuntimeError(f"gate continuation failed at Vg={V:+.3f} -> {Vg:+.3f}")
+                        raise SweepError(f"gate continuation failed at Vg={V:+.3f} -> {Vg:+.3f}", out)
             out.append(r)
     finally:
         dd.delete()
