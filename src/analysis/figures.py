@@ -287,7 +287,7 @@ def fig_straggle(sens):
     if len(nms) < 2:
         return
     fig, axs = plt.subplots(1, 3, figsize=(7.1, 2.1), sharey=True)
-    for ax, (col, title) in zip(axs, [("S_claim", "(a) Claim: local, BTBT only"),
+    for ax, (col, title) in zip(axs, [("S_claim", "(a) Literature practice: local, BTBT only"),
                                       ("S_0", "(b) Nonlocal, no $D_{it}$"),
                                       ("S_1e12", "(c) Nonlocal, $D_{it}=10^{12}$")]):
         w = 0.8 / len(nms)
