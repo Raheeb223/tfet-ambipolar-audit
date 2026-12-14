@@ -2,7 +2,7 @@
 
 Simulation and analysis code for the paper
 
-> R. Sadman and M. N. Rayhan, *Trap-limited ceilings on ambipolar suppression in silicon
+> R. Sadman, M. N. Rayhan and G. Saha, *Trap-limited ceilings on ambipolar suppression in silicon
 > tunnel FETs: closed-form crossover metrics, model-form bounds and a falsifiable
 > interface-trap test*, submitted to *Micro and Nanostructures* (under review).
 

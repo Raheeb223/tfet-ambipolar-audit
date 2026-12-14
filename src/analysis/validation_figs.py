@@ -143,7 +143,7 @@ def fig_validation(sim):
         ax.set_title(("(a) 6 nm SiO$_2$ (Wan Fig. 6b)" if dev == "sio2" else "(b) HfO$_2$, EOT 2.2 nm (Wan Fig. 8a)"))
     axs[0].set_ylabel("$I_D$ (A/$\\mu$m), $V_{DS}$ = 1 V")
     axs[0].plot([], [], "k-", label="nonlocal (cal.) + TAT, offset 10 nm")
-    axs[0].fill_between([], [], [], color="k", alpha=0.15, lw=0, label="offset 0-20 nm")
+    axs[0].fill_between([], [], [], color="k", alpha=0.15, lw=0, label="offset 0–20 nm")
     axs[0].plot([], [], "k:", label="local Kane (cal.)")
     axs[0].plot([], [], "o", ms=2.2, color="k", mfc="none", mew=0.5, label="at floor")
     axs[0].legend(loc="upper center", bbox_to_anchor=(1.1, -0.2), ncol=4, frameon=False)

@@ -311,6 +311,8 @@ def _e(v):
     if v is None or not np.isfinite(v):
         return r"\infty"
     m, e = f"{v:.1e}".split("e")
+    if int(e) == 0:
+        return m
     return f"{m}\\times10^{{{int(e)}}}"
 
 
