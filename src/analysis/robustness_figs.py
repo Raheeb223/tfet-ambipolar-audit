@@ -322,7 +322,7 @@ def fig_robust(ens, devs):
     xs = np.arange(len(TECHS))
     nom = ens[(ens.path == "rows_cols_max") & (ens.params == "nominal") & (ens["it"] == "nominal")]
     enh = ens[ens["it"] != "no_field_enh"]
-    panels = [(axs[0], -0.2, "Dx", "$D_\\times$ at $-0.2$ V (cm$^{-2}$eV$^{-1}$)", True),
+    panels = [(axs[0], -0.2, "Dx", "$D_\\times$ at $-0.2$ V (cm$^{-2}$ eV$^{-1}$)", True),
               (axs[1], -0.2, "loss", "suppression lost at $10^{12}$, $-0.2$ V (dec)", False),
               (axs[2], -1.0, "S_inf", "$S_\\infty$ at $-1$ V (dec)", False)]
     for ax, Vg, met, lab, logy in panels:

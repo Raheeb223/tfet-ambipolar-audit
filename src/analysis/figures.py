@@ -242,7 +242,7 @@ def fig_dit(df, rules_by_vg):
             ax.axvspan(1e11, 1e12, color="0.9", zorder=0)
             ax.grid(True, which="major", alpha=0.3)
             if i == 1:
-                ax.set_xlabel("$D_{it}$ (cm$^{-2}$eV$^{-1}$)")
+                ax.set_xlabel("$D_{it}$ (cm$^{-2}$ eV$^{-1}$)")
             if j == 0:
                 ax.set_ylabel("Suppression $S$ (dec)")
     h, lab = axs[0, 0].get_legend_handles_labels()
@@ -449,11 +449,11 @@ def fig_bias(br):
         axs[1].semilogy(h.Vg, h.D_cross, "--", color=COL[dev], lw=0.9)
     axs[0].plot([], [], "k-", label="$D_{it}=0$")
     axs[0].plot([], [], "k--", label="$10^{11}$")
-    axs[0].plot([], [], "k:", label=r"$10^{12}\,$cm$^{-2}$eV$^{-1}$")
+    axs[0].plot([], [], "k:", label=r"$10^{12}\,$cm$^{-2}$ eV$^{-1}$")
     axs[0].set_ylabel("Suppression $S$ (dec)")
     axs[0].set_title("(a) Calibrated nonlocal, 300 K")
     axs[1].axhspan(1e11, 1e12, color="0.85", zorder=0)
-    axs[1].set_ylabel(r"$D_{\times}$ (cm$^{-2}$eV$^{-1}$)")
+    axs[1].set_ylabel(r"$D_{\times}$ (cm$^{-2}$ eV$^{-1}$)")
     axs[1].set_title("(b) Crossover density (solid 300 K, dashed 398 K)")
     for ax in axs:
         ax.set_xlabel("$V_{GS}$ (V), $V_{DS}$ = 1 V")

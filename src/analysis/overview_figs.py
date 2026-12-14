@@ -116,7 +116,7 @@ def fig_block(m):
     _box(ax, x, 5.5, w, 2.5, "4 suppression techniques\n(one change each)\n"
          "HG: hetero-gate oxide\nLDD: low drain doping\n"
          "UL: gate–drain underlap\nDWF: drain work function")
-    _box(ax, x, 3.3, w, 1.9, "Sweeps\n" r"$D_{it}$: $10^{10}$–$10^{14}$ cm$^{-2}$eV$^{-1}$"
+    _box(ax, x, 3.3, w, 1.9, "Sweeps\n" r"$D_{it}$: $10^{10}$–$10^{14}$ cm$^{-2}$ eV$^{-1}$"
          "\nT: 300–398 K\n" r"$V_{GS}$: $-1$ to $-0.2$ V", size=5.3)
     _box(ax, x, 1.2, w, 1.8, "Robustness checks:\ntrap charge, trap profile,\n"
          "parameter UQ, straggle,\nangled tunnel paths", ls="--")

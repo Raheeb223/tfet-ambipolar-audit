@@ -80,6 +80,10 @@ That module also turns on DEVSIM's 128-bit extended precision; without it, low c
 .venv\Scripts\python -m src.validation.ding2014 --add-variants   # trap variants added after the solve
 .venv\Scripts\python -m src.analysis.dd_numbers         # Table dd, numbers_dd.tex
 .venv\Scripts\python -m src.analysis.robustness_figs    # fig_robust, claim/device/trap-model tables
+.venv\Scripts\python -m src.audit.dd_check --mu doping --dits 3.162e11 3.162e12 --tag split_nom_mudoping
+.venv\Scripts\python -m src.audit.dd_check --mu doping --m-tunnel 2 --dits 3.162e11 3.162e12 --tag split_m2_mudoping
+.venv\Scripts\python -m src.analysis.dd_split_numbers   # numbers_dd_split.tex (self-consistent D_it-split slopes)
+.venv\Scripts\python -m src.validation.onstate_calibration   # separate on-state calibration, numbers_onstate.tex (needs the biswas2012 and wan2011 caches)
 .venv\Scripts\python -m src.validation.holdout score   # score holdout measurements against the frozen predictions (docs/holdout_protocol.md)
 # last: independent re-derivation of every derived number (exit code 1 if any check fails)
 .venv\Scripts\python -m src.analysis.math_checks
@@ -114,6 +118,7 @@ src/dataio/         plot_digitizer.py (vector/raster), extract_literature.py (al
 src/calibration/    btbt_calibration.py (junction J(F) fit of local and nonlocal Kane)
 src/validation/     wan2011.py (frozen-model validation on measured SOI TFETs), biswas2012.py (on-state),
                     holdout.py (pre-registered holdout test of the trap model),
+                    onstate_calibration.py (separate on-state calibration, cross-calibration test),
                     ding2014.py (post-hoc check on a measured radiation-induced trap increase)
 src/audit/          run_audit.py (solve + cache + scenarios), metrics.py, charged_traps.py,
                     model_form.py (structural ensemble), qf_validity.py (transport validity),
