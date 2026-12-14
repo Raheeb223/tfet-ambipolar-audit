@@ -1,6 +1,6 @@
 """Loader/validator for digitized literature data (data/digitized/metadata.yaml).
 
-Enforces HANDOFF §7/§12 rules in code:
+Enforces the data-handling rules in code:
   * every curve has full provenance metadata and a known role;
   * units are from a whitelist and converted to project units (cm, V/cm, A/cm^2, A/um, K);
   * `calibration_datasets()` refuses to return anything with role validation/sanity/context.
@@ -77,7 +77,7 @@ def validate_entry(e, directory=DIGITIZED_DIR):
     if not isinstance(e["digitizer_repeats"], int) or e["digitizer_repeats"] < 1:
         raise MetadataError(f"{name}: digitizer_repeats must be a positive integer")
     if e["digitizer_repeats"] < 3 and not str(e["est_error"]).startswith(("vector", "raster marker")):
-        warnings.warn(f"{name}: digitized {e['digitizer_repeats']}x; HANDOFF §7 asks for 3x")
+        warnings.warn(f"{name}: digitized {e['digitizer_repeats']}x; 3x is required")
     path = os.path.join(directory, name)
     if not os.path.isfile(path):
         raise MetadataError(f"{name}: CSV not found at {path}")

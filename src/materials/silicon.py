@@ -5,10 +5,10 @@ Sources (all standard; verify before final paper use):
     alpha=4.73e-4 eV/K, beta=636 K -> Eg(300 K)=1.1245 eV.
   * Nc, Nv at 300 K: Green, J. Appl. Phys. 67, 2944 (1990): 2.86e19, 3.10e19 cm^-3,
     scaled as (T/300)^1.5 (ignores the T dependence of the DOS masses).
-  * eps_r = 11.7 (Sze). HANDOFF §8 quotes 11.8; difference is negligible vs other
+  * eps_r = 11.7 (Sze). Some sources quote 11.8; the difference is negligible vs other
     uncertainties but is recorded here as an assumption.
 
-NOTE: no bandgap narrowing yet (TODO, HANDOFF §6.1). ni from this module is the
+Note: bandgap narrowing is not included. ni from this module is the
 undoped intrinsic density; with BGN the effective ni rises in the p+/n+ regions.
 """
 

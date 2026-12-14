@@ -1,5 +1,7 @@
-"""Si(1-x)Ge(x) bandgap relations (HANDOFF §8). UNVERIFIED: check against the
-original papers before using in calibration.
+"""Si(1-x)Ge(x) bandgap relations.
+
+Not verified against the original papers; these relations are not used in the BTBT
+calibration.
 """
 
 import numpy as np

@@ -11,7 +11,7 @@ Two methods, both deterministic (no hand clicking):
 Axis calibration (pixel -> data) is given explicitly from the tick positions found in the
 image; `axis_map` is linear in x and linear or log10 in y. "Repeats" are the same extraction
 with the column shifted by -1/0/+1 px and loose/nominal/tight colour thresholds; their spread
-is reported as the digitizer error (HANDOFF §7: digitize 3x).
+is reported as the digitizer error (each curve is digitized three times).
 """
 
 import numpy as np

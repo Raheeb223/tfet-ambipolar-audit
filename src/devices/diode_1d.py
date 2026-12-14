@@ -1,6 +1,6 @@
 """1D abrupt Si p+/n+ diode in DEVSIM with SRH + local Kane BTBT.
 
-Solver-verification device (HANDOFF §9 step 1). Reverse-bias sweep, reports
+Solver-verification device. Reverse-bias sweep, reports
 J vs V and J vs max field, plus two internal checks per bias point:
   * J_btbt_int = q * sum(G_edge * EdgeLength)  (what the edge_volume_model integrates)
   * J_srh_int  = -q * sum(U_node * NodeVolume)
@@ -11,7 +11,7 @@ the contacts is negligible at 1e19 doping).
 Run:  python -m src.devices.diode_1d [config.yaml] [--outdir results/diode_1d]
 Units: cm, V, A/cm^2.
 
-Not yet included (HANDOFF §6.1, TODO): Fermi-Dirac statistics, bandgap narrowing,
+Not included in this verification device: Fermi-Dirac statistics, bandgap narrowing,
 doping/field-dependent mobility, Hurkx TAT.
 """
 

@@ -12,7 +12,8 @@ Saddle-point closed form (used for DEVSIM, where an integral is not a symbolic e
 
 valid when the integrand maximum u0 = (2 dE / (3 kT K))^2 lies well inside (0, 1).
 
-TODO(verify vs Hurkx, Klaassen & Knuvers, IEEE TED 39(2):331, 1992):
+Simplifications relative to Hurkx, Klaassen & Knuvers, IEEE TED 39(2):331, 1992
+(their effect is bounded by the model-form ensemble, src/audit/model_form.py):
   * the exact definition of dE (Hurkx uses a carrier-density dependent energy range,
     not simply Ec - Et) and whether it is piecewise in n vs ni;
   * the integral limits and the validity condition of the closed form.

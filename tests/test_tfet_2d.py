@@ -1,4 +1,4 @@
-"""Verification of the 2D TFET electrostatics and post-processing (HANDOFF §9 step 4)."""
+"""Verification of the 2D TFET electrostatics and post-processing."""
 
 import numpy as np
 import pytest

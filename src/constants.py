@@ -1,6 +1,6 @@
 """Physical constants (CODATA 2018), SI units unless the name says otherwise.
 
-Unit convention for the whole project (see HANDOFF §12, rule 3):
+Unit convention for the whole project:
   length in cm, field in V/cm, energy in eV, rates in cm^-3 s^-1,
   1D current density in A/cm^2. Only SI quantities carry a `_SI` suffix.
 """

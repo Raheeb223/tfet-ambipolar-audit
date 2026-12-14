@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this workflow or the digitized data, please cite the paper and this software."
-title: "tfet-ambipolar-audit: calibrated, validated audit of interface-trap limits on TFET ambipolar suppression"
+title: "tfet-ambipolar-audit: calibrated audit of interface-trap limits on ambipolar suppression in silicon tunnel FETs"
 authors:
   - family-names: Sadman
     given-names: Raheeb
@@ -10,8 +10,8 @@ authors:
     affiliation: "Department of Electrical and Electronic Engineering, BRAC University, Dhaka, Bangladesh"
 repository-code: "https://github.com/Raheeb223/tfet-ambipolar-audit"
 license: MIT
-version: 1.0.0
-date-released: 2026-10-23
+version: 1.1.0
+date-released: 2026-12-14
 keywords:
   - tunnel FET
   - ambipolar current
