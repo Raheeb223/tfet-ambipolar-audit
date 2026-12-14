@@ -8,6 +8,9 @@ authors:
   - family-names: Rayhan
     given-names: Md. Nasim
     affiliation: "Department of Electrical and Electronic Engineering, BRAC University, Dhaka, Bangladesh"
+  - family-names: Saha
+    given-names: Gourab
+    affiliation: "Department of Electrical and Electronic Engineering, BRAC University, Dhaka, Bangladesh"
 repository-code: "https://github.com/Raheeb223/tfet-ambipolar-audit"
 license: MIT
 version: 1.1.0
