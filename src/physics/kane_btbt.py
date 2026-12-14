@@ -10,7 +10,7 @@ B = pi * sqrt(m_r) * Eg^(3/2) / (2*sqrt(2) * q * hbar), so B(T) = B_ref * (Eg(T)
 A is held fixed with T by default (Kane's prefactor varies only weakly, ~Eg^-1/2);
 that is an assumption and can be switched on with `scale_A=True`.
 
-Known limitation (HANDOFF §6.2): a local model overestimates point tunneling vs
+Known limitation: a local model overestimates point tunneling vs
 non-local path models; it must be calibrated and validated at device level.
 """
 
@@ -65,7 +65,7 @@ def kane_params_at_T(A_ref, B_ref, Eg_ref, Eg_T, scale_A=False):
 def uniform_field_current_density(F, W, A, B, P=P_INDIRECT):
     """J (A/cm^2) = q * G(F) * W for a junction with uniform field F over width W (cm).
 
-    This is the analytic J-E benchmark (HANDOFF §9 step 1.3): with a non-uniform
+    This is the analytic J-E benchmark: with a non-uniform
     field the correct value is q * integral(G(F(x)) dx), see `integrated_current_density`.
     """
     return Q * kane_generation(F, A, B, P) * W

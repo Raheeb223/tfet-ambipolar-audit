@@ -12,7 +12,7 @@ J = q G(F) (W - Eg/F): the local result minus the dead zone Eg/F that a local mo
 wrongly fills with generation. This is the effective-field ("dynamic path") nonlocal
 form used in commercial TCAD; it keeps the calibrated (A, B, P) meaning of the local model.
 
-ASSUMPTIONS (logged, HANDOFF §12):
+Assumptions:
   * paths are straight lines along the supplied profile (in 2D: along mesh rows,
     i.e. the source-drain direction). De Michielis et al., SSE 71, 7 (2012) show the
     path direction matters; the audit reports the row-path result alongside local.

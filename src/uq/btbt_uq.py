@@ -1,4 +1,4 @@
-"""Propagate the BTBT calibration uncertainty to the audit metrics (HANDOFF UQ step).
+"""Propagate the BTBT calibration uncertainty to the audit metrics.
 
 For each device and temperature the cached electrostatic solution at the ambipolar bias is
 reduced once to parameter-free BTBT terms (tfet_2d.btbt_terms); every Monte Carlo sample of

@@ -1,4 +1,4 @@
-"""Run the ambipolar-suppression audit (HANDOFF §9 step 5).
+"""Run the ambipolar-suppression audit.
 
 1. solve(): for every device x temperature, solve electrostatics over the Vg sweep at
    V_drain and cache the Si fields (results/audit/cache/*.npz). Traps are not charged in

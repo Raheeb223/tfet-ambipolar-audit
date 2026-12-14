@@ -1,4 +1,4 @@
-"""DEVSIM verification of the 1D p+/n+ diode (HANDOFF §9 step 1)."""
+"""DEVSIM verification of the 1D p+/n+ diode."""
 
 import contextlib
 import copy

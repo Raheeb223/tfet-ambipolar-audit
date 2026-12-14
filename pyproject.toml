@@ -1,8 +1,17 @@
 [project]
 name = "tfet-ambipolar-audit"
-version = "0.0.1"
-description = "Experimentally calibrated, uncertainty-aware audit of ambipolar suppression in SiGe-source TFETs"
+version = "1.1.0"
+description = "Calibrated audit of interface-trap limits on ambipolar suppression in silicon tunnel FETs (DEVSIM)"
+readme = "README.md"
+license = { text = "MIT" }
+authors = [
+    { name = "Raheeb Sadman" },
+    { name = "Md. Nasim Rayhan" },
+]
 requires-python = ">=3.10,<3.13"
+
+[project.urls]
+Repository = "https://github.com/Raheeb223/tfet-ambipolar-audit"
 
 [tool.pytest.ini_options]
 pythonpath = ["."]

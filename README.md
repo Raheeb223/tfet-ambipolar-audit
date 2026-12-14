@@ -1,29 +1,44 @@
 # tfet-ambipolar-audit
 
-**How much ambipolar suppression is real?** An audit of four TFET ambipolar-suppression
-techniques (hetero-gate dielectric, low drain doping, gate–drain underlap, drain-side work
-function) on one double-gate Si TFET, with local and nonlocal BTBT, Hurkx field-enhanced bulk and
-interface trap-assisted tunneling (TAT) and 300–398 K, simulated with the open-source solver DEVSIM.
+Simulation and analysis code for the paper
 
-Metrics (`src/audit/metrics.py`): suppression S = log10(I_amb,ref / I_amb,tech); because traps are
-uncharged, I(D_it) = I0 + a·D_it exactly, which gives the trap-limited suppression
-S_inf = log10(a_ref/a_tech), the crossover density D_x = I0/a and the half-retention density D_1/2.
+> R. Sadman and M. N. Rayhan, *Trap-limited ceilings on ambipolar suppression in silicon
+> tunnel FETs: closed-form crossover metrics, model-form bounds and a falsifiable
+> interface-trap test*, submitted to *Micro and Nanostructures* (under review).
 
-**Status (2026-10-23):** BTBT calibrated on measured Si junction tunneling (Fair & Wivell 1976,
-Stork & Isaac 1983, via Zhao 2007; 0.23-decade rms) and validated, with the model frozen, on the measured SOI TFETs
-of Wan et al. 2011. Further frozen-model checks: on-state branch of Biswas et al. 2012 (the nonlocal
-model is ~2 decades low there, reported as a limitation), temperature signature of Der Agopian
-et al. 2012 and Luong 2017 (measured E_a 0.43-0.45 eV vs model <= 0.16 eV), measured D_it /
-N_it anchors (Luong 2017) and measured underlap (Krishnaraja 2019). Post-hoc check on the
-irradiated SOI/HfO2 TFET of Ding et al. 2014 (measured response to a charge-pumping-measured
-trap increase): the strong field-enhancement trap variants (m* <= 0.5, incl. nominal) predict
-at least 20x the measured current change and are excluded; m* >= 1 and plain SRH are
-consistent. Calibrated audit, UQ (2000
-samples), charged-trap and U-shaped-D_it checks done. The manuscript is in preparation and is
-not part of this repository; the analysis scripts write its figures and numbers to a local
-`paper/` folder (git-ignored).
+The code quantifies how much of the ambipolar-current suppression of four drain-side
+techniques (hetero-gate dielectric, low drain doping, gate–drain underlap and drain-side
+work-function engineering) survives interface traps in a double-gate silicon tunnel FET. All
+device simulations use the open-source solver [DEVSIM](https://devsim.org).
 
-## Setup (Windows, Python 3.11)
+## What the code does
+
+- **Calibration.** Local and nonlocal Kane band-to-band tunneling (BTBT) models are fitted to
+  measured Si junction tunneling currents (Fair & Wivell 1976; Stork & Isaac 1983, as
+  compiled by Zhao 2007), with parameter covariance and leave-one-source-out checks
+  (`src/calibration/btbt_calibration.py`). A separate on-state calibration tests how far the
+  conclusions depend on the calibration data (`src/validation/onstate_calibration.py`).
+- **Frozen-model validation.** With the parameters fixed, the models are compared with
+  measured SOI TFETs (Wan et al. 2011), on-state transfer curves (Biswas et al. 2012),
+  temperature-dependent off-state currents (Der Agopian et al. 2012; Luong 2017), an
+  underlap/overlap comparison (Krishnaraja et al. 2019) and an irradiation experiment with
+  charge-pumping trap densities (Ding et al. 2014). The code prevents validation data from
+  entering any fit.
+- **Trap-limited metrics.** Because uncharged traps make the ambipolar current linear in the
+  interface-trap density, I(D_it) = I0 + a·D_it, each technique is described by its
+  trap-free suppression S_0, the trap-limited suppression ceiling S_inf = log10(a_ref/a_tech),
+  the crossover density D_x = I0/a and the half-retention density D_1/2
+  (`src/audit/metrics.py`).
+- **Uncertainty and robustness.** Monte Carlo propagation of the calibration covariance,
+  a structural model-form ensemble (tunneling path, trap model, field enhancement, capture
+  cross-sections, trap spectra), geometry variants, charged traps and a self-consistent
+  drift–diffusion solution that bounds the fixed-quasi-Fermi post-processing.
+- **Holdout test.** Pre-registered predictions for a D_it-split experiment are frozen in
+  `data/holdout/` with a SHA-256 hash; `docs/holdout_protocol.md` specifies the measurement.
+
+## Installation
+
+Tested with Python 3.11 on Windows 11.
 
 ```powershell
 py -3.11 -m venv .venv
@@ -31,18 +46,21 @@ py -3.11 -m venv .venv
 ```
 
 DEVSIM needs BLAS/LAPACK. The pip `mkl` package provides it, and `src/devsim_env.py` points
-`DEVSIM_MATH_LIBS` at it automatically. Always import DEVSIM as `from src.devsim_env import devsim`.
-That module also turns on DEVSIM's 128-bit extended precision; without it, low currents have a
-~1e-7 A/cm² noise floor.
+`DEVSIM_MATH_LIBS` at it automatically. Always import DEVSIM as
+`from src.devsim_env import devsim`; that module also enables DEVSIM's 128-bit extended
+precision, without which low currents have a ~1e-7 A/cm² noise floor.
 
-## Run
+## Reproducing the paper
+
+The commands below regenerate every figure, table and in-text number of the paper, in order.
+Run times are for a desktop CPU.
 
 ```powershell
 .venv\Scripts\python -m pytest                    # all tests (~45 s)
 .venv\Scripts\python -m pytest -m "not devsim"    # fast unit tests only
 .venv\Scripts\python -m src.devices.diode_1d      # 1D diode sweep -> results/diode_1d/
 .venv\Scripts\python -m src.dataio.digitized      # validate data/digitized/metadata.yaml
-# full pipeline, in order (source PDFs in LIT_PDF_DIR, default ~/Downloads)
+# full pipeline, in order (source PDFs are read from LIT_PDF_DIR, default ~/Downloads)
 .venv\Scripts\python -m src.dataio.extract_literature    # digitize Zhao 2.3, Wan 6-8, Biswas 3, Der Agopian 7
 .venv\Scripts\python -m src.dataio.literature_values     # validate text-quoted values (data/literature_values.yaml)
 .venv\Scripts\python -m src.calibration.btbt_calibration # fit local/nonlocal Kane -> results/calibration
@@ -90,13 +108,14 @@ That module also turns on DEVSIM's 128-bit extended precision; without it, low c
 ```
 
 `src.validation.wan2011` and `src.validation.biswas2012` cache their solutions in
-`results/validation/cache/`; `model_form --parts validation` re-uses them to test the alternative
-path and trap models on the measured devices without re-solving.
+`results/validation/cache/`; `model_form --parts validation` and
+`src.validation.onstate_calibration` reuse them without re-solving.
 
-The paper never contains hand-typed results: the scripts write `paper/generated/numbers*.tex`,
-which define a macro for every quoted number, and `paper/figs/` (both git-ignored).
+No result in the paper is typed by hand: the scripts write `paper/generated/numbers*.tex`,
+which define a LaTeX macro for every quoted number, together with the tables and the figures
+in `paper/figs/`. The manuscript source itself is not part of this repository.
 
-## Layout
+## Repository layout
 
 ```
 configs/            YAML device configs; every assumption is recorded here, nothing is hard-coded
@@ -132,7 +151,11 @@ tests/              unit + DEVSIM verification tests
 results/            generated outputs (git-ignored; regenerate from scripts)
 ```
 
-## Verification status (HANDOFF §9 step 1)
+## Verification
+
+`python -m pytest` runs the unit and solver-verification tests (about 45 s);
+`python -m src.analysis.math_checks` independently re-derives every derived number in the
+paper and exits with code 1 if any check fails.
 
 | Check | Status |
 |---|---|
@@ -166,66 +189,57 @@ results/            generated outputs (git-ignored; regenerate from scripts)
 | Closed forms: D_1/2 and S(D) from (S0, S_inf, D_x) vs bisection, monotonicity, incomplete-gamma junction J vs quadrature, B <-> m_r, Arrhenius, outward rounding of quoted bounds | tests pass |
 | Independent re-derivation of the derived numbers (design rules, calibration, conversions of measured data, ensemble recount; `math_checks`) | 27/27 pass |
 
-## Known limitations / open TODOs
+## Modeling assumptions and known limitations
 
-- **Open: holdout test of the interface-trap model.** The near-off-state trap limit depends on
-  the trap field enhancement, which no published data set constrains on the same devices.
-  The post-hoc Ding 2014 check disfavours strong enhancement, but on the source-side
-  junction of a different device, for radiation-induced traps, and with a logged bias
-  alignment (ASSUMPTION, +-0.1 V scanned); it does not replace the holdout test.
-  Predictions are frozen in `data/holdout/` (2026-10-23); the measurement that decides it (a
-  D_it split of one TFET design, with transfer curves at 300-400 K) is specified in
-  `docs/holdout_protocol.md`.
+These are discussed in full in the paper (Sec. 6.6); the main ones are:
 
-- **Fixed 2026-10-23: interface-TAT pairing.** `interface_generation` paired the n1 term with
-  the electron enhancement Gamma_n instead of Gamma_p (Hurkx 1992; the bulk-TAT code was
-  right). Midgap traps were unaffected; off-midgap traps were under-counted, so the interface
-  current was 2-11x too low. All trap-dependent results were regenerated.
+- **Near-off-state trap current.** At V_GS = −0.2 V the self-consistent drift–diffusion
+  solution (`src/audit/dd_check.py`) gives a much smaller trap current than the
+  fixed-quasi-Fermi post-processing, because generated carriers are not removed fast
+  enough. The post-processed near-off-state losses are therefore upper bounds. Mobility is
+  bounded by constant low and bulk values and by the doping-dependent Masetti model; field
+  and surface mobility degradation are not included.
+- **Trap field enhancement.** The near-off-state trap limit depends on the field
+  enhancement of interface trap-assisted tunneling, which no published data set constrains
+  on the same devices. The retrospective irradiation check (Ding et al. 2014) disfavors
+  strong enhancement (m* ≤ 0.5), but on a different junction and device. The decisive
+  measurement is the pre-registered D_it-split experiment in `docs/holdout_protocol.md`.
+- **Traps are uncharged** in the main audit, which makes the current exactly linear in D_it.
+  `src/audit/charged_traps.py` solves the self-consistent case (|ΔS| ≤ 0.16 decade up to
+  1e12 cm⁻² eV⁻¹, 0.37 decade at 5e12).
+- **Calibration range.** The BTBT parameters are calibrated at 0.93–2.23 MV/cm (300 K). The
+  reference and work-function devices tunnel partly at higher fields; the coverage is
+  reported in `results/audit_cal/calibration_coverage.csv`.
+- **On-state branch.** The nonlocal model calibrated on junction data underestimates the
+  measured on-state current of Biswas et al. (2012) by about two decades. Oblique tunneling
+  paths explain most of the gap (`src/validation/biswas_diagnostics.py`), but the same paths
+  overpredict the ambipolar validation devices, so the production path model is kept. The
+  separate on-state calibration quantifies the effect on the audit metrics.
+- **Temperature.** The model trap current has an activation energy ≤ 0.16 eV, against
+  0.43–0.45 eV measured; results at 398 K are model results only.
+- **Physics not included in the 2D model:** Fermi–Dirac statistics, bandgap narrowing,
+  Auger generation, band tails and gate leakage.
+- **Hurkx trap-assisted tunneling** uses the common simplified energy range
+  ΔE = min(E_band − E_t, kT ln(N/n)); the effect of this and of the other trap-model choices
+  is bounded by the model-form ensemble. The Schenk multiphonon variant assumes a tunneling
+  mass of 0.25 m0 (S = 3.5, ħω = 68 meV from Mendez et al., arXiv:2410.17408).
+- The SiGe bandgap relations in `src/materials/sige.py` are not verified against the
+  original papers and are not used in any result of the paper.
 
-- **Equilibrium factor on local BTBT.** G is multiplied by (ni² − np)/(ni² + np), so the local model
-  carries no current at 0 V; without it the 1D diode gives ~1e-2 A/cm² at 0 V. The factor is not from
-  a paper. BTBT-generated carriers in the depletion region pull it below 1, lowering J by ~6 % at
-  −1 V in the test diode. Compare it with Hurkx's D factor before calibration.
-- **Hurkx closed-form Γ** overestimates Γ by up to ~10⁷ at drain-junction fields. RESOLVED: the 2D
-  workflow uses `gamma_fast` (vectorized quadrature) in post-processing.
-- **Hurkx ΔE** = min(E_band − E_t, kT ln(N/n)) is a common simplification, not yet checked
-  line-by-line against Hurkx 1992. Its consequences are bounded by the model-form ensemble
-  (tunneling mass, spectra, cross-sections, plain SRH).
-- **Transport-limited trap current near the off state.** The self-consistent DD solution
-  (`src/audit/dd_check.py`) agrees with the fixed-QF post-processing without traps, but at
-  -0.2 V and D_it = 1e12 the post-processed trap current is 1e2-5e3x too large: the generated
-  carriers are not removed fast enough, np -> ni^2, and I - I0 grows as D_it^(0.04-0.28).
-  D_x at -0.2 V stays < 1e11 for all techniques; the near-off-state losses are upper bounds.
-  Mobility: constant low (70/50) and bulk (1417/470 cm^2/Vs) bounds plus doping-dependent
-  Masetti (1983); no field or surface (Lombardi-type) degradation, which would move the result
-  towards the low-mobility bound. `qf_validity.py`
-  cannot see this because it integrates the trap-free carrier densities.
-- **Schenk multiphonon TAT:** tunneling mass 0.25 m0 is an ASSUMPTION (neither source gives
-  it); S = 3.5, hw = 68 meV from Mendez et al. arXiv:2410.17408. Evaluated from a bicubic
-  table in (log10 F, Et) cached in results/cache/ (<1e-3 vs direct quadrature, tested).
-- **Traps are uncharged** in the main audit (linear in D_it); `charged_traps.py` checks the
-  self-consistent case (|dS| <= 0.16 decade up to 1e12, 0.37 at 5e12).
-- **Not in the 2D model:** Fermi-Dirac statistics, bandgap narrowing, Auger generation, band
-  tails, gate leakage. Nonlocal paths: x and y mesh lines, larger of the two reported.
-- **Calibration range:** 0.93-2.23 MV/cm at 300 K. Reference and DWF devices tunnel at higher
-  fields (extrapolated); see `results/audit_cal/calibration_coverage.csv`.
-- **Validation:** suppression vs L_IN is not predictable without the implant-edge position.
-- **On-state branch (Biswas 2012):** calibrated nonlocal BTBT is 1.9-2.1 decades low on
-  average (1.1-2.2 at VGS = 3 V), inside the calibrated field range for VGS >= 2 V, with a much
-  stronger V_D dependence than measured; local is within 0.7 decade. Diagnosed in `src/validation/biswas_diagnostics.py`: the
-  energy window changes it by <2%; a steeper source helps but needs a profile steeper than
-  measured; the main cause is path direction (oblique source-to-inversion-layer paths;
-  angle-complete paths raise the 3 V current x44 and fix those points to 0.4 decade, mean
-  shortfall 1.2-1.5). The same angle-complete paths overpredict the Wan devices by
-  1.4-4.0 decades, so the production rows/columns model is kept (refitting would use
-  validation data). With angle-complete ambipolar BTBT, D_x at -0.2 V is 3.9e8-2.2e10, still
-  below 1e11 for all four techniques.
-- **Temperature:** model trap current E_a <= 0.16 eV vs 0.43-0.45 eV measured; 398 K trap
-  penalties are lower bounds.
-- **SiGe bandgap relations and Kao A/B values** are unverified (HANDOFF §14).
+## Data
 
-## Licence
+`data/digitized/` holds curves digitized from published figures, each with provenance
+metadata in `data/digitized/metadata.yaml` (source, figure, units, digitizer error and role:
+calibration or validation). `data/literature_values.yaml` holds values quoted from source
+texts, each with its location and a verbatim quote. The source PDFs are not redistributed;
+please cite the original publications when using these data.
+
+## Citation
+
+If you use this code or the digitized data, please cite the paper above and this software
+(see `CITATION.cff`).
+
+## License
 
 Code: MIT (`LICENSE`). Digitized data (`data/digitized/`, `data/literature_values.yaml`):
-CC BY 4.0 (`data/LICENSE`); please also cite the original sources listed in the metadata.
-Source PDFs are not included.
+CC BY 4.0 (`data/LICENSE`).
