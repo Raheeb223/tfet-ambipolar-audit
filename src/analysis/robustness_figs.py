@@ -121,6 +121,10 @@ def main():
     N["ExtrapHeldBias"] = f"{lf['heldout_bias_dec']:+.2f}"
     N["ExtrapRatio"] = f"{alt['field_ratio_extrapolated']:.1f}"
     N["ExtrapSplit"] = f"{alt['field_split_Vcm'] / 1e6:.2f}"
+    # highest field of the low-field fit: highest calibration field / extrapolation ratio
+    calj = json.load(open(os.path.join("results", "calibration", "btbt_calibration.json")))
+    fmax = max(calj["data"]["F_Vcm"])
+    N["ExtrapFitMax"] = f"{fmax / alt['field_ratio_extrapolated'] / 1e6:.2f}"
     N["AltPRmsMax"] = f"{max(alt['nonlocal'][k]['rms_dec'] for k in ('P2', 'P3')):.2f}"
 
     # --- path bracket (nominal parameters, 300 K)
@@ -172,6 +176,22 @@ def main():
     strong = strong_set.drop(columns=["path", "params", "it"]).mean()
     for i, c in enumerate(mf.CLAIMS, 1):
         N[f"ClaimEnsStrong{LET[i]}"] = f"{100 * strong[c]:.0f}"
+    # the same shares without the gradient-at-start path model (its off-state convergence is
+    # the poorest of the path models; see path_convergence_gs.csv)
+    # the same shares over the interface variants that the measurements do not disfavor
+    # (weak enhancement m* = 1, 2 and plain SRH; m* <= 0.5 and Schenk are disfavored, Sec. 5.2)
+    weak = cl[cl["it"].isin(["m_1.0", "m_2.0", "no_field_enh"])]
+    N["EnsNweak"] = str(len(weak))
+    wk = weak.drop(columns=["path", "params", "it"]).mean()
+    for i, c in enumerate(mf.CLAIMS, 1):
+        N[f"ClaimEnsWeak{LET[i]}"] = f"{100 * wk[c]:.0f}"
+    nogs = cl[cl.path != "gradient_start"]
+    N["EnsNnoGs"] = str(len(nogs))
+    fr_ng = nogs.drop(columns=["path", "params", "it"]).mean()
+    st_ng = strong_set[strong_set.path != "gradient_start"].drop(columns=["path", "params", "it"]).mean()
+    for i, c in enumerate(mf.CLAIMS, 1):
+        N[f"ClaimEnsNoGs{LET[i]}"] = f"{100 * fr_ng[c]:.0f}"
+        N[f"ClaimEnsStrongNoGs{LET[i]}"] = f"{100 * st_ng[c]:.0f}"
     loss = enh.S0 - enh["S_1e+12"]
     N["EnsLossTwoMin"] = f"{loss.min():.2f}"
     for k in TECHS:
@@ -224,7 +244,14 @@ def main():
             w = wan[(wan.path == "rows_cols_max") & (wan["it"] == v) & (wan.device == "hfo2") & (wan.L_IN_nm <= 25)
                     & np.isclose(wan.D_it, 1e11) & (wan.offset_nm == 0)]   # same convention as validation_figs
             row.append(f"${w.bias.mean():+.2f}$")
+            tag = {"m_2.0": "Mtwo", "no_field_enh": "Srh", "m_0.5": "Mhalf", "nominal": "Nom", "m_1.0": "Mone"}.get(v)
+            if tag:
+                N[f"WanHfBias{tag}"] = f"{w.bias.mean():+.2f}"
         rows.append(" & ".join(row) + r" \\")
+    if wan is not None:
+        w0 = wan[(wan.device == "hfo2") & (wan.L_IN_nm <= 25) & (wan.D_it == 0) & (wan.path == "rows_cols_max")
+                 & (wan["it"] == "nominal") & (wan.offset_nm == 0)]
+        rows.append(r"\midrule" + "\n" + rf"no interface traps ($\Dit=0$) & -- & -- & -- & ${w0.bias.mean():+.2f}$ \\")
     open(os.path.join(GEN, "tab_itvar.tex"), "w").write("\n".join(rows) + "\n")
     if wan is not None:
         w = wan[(wan.device == "hfo2") & (wan.L_IN_nm <= 25) & np.isclose(wan.D_it, 1e11) & (wan.path == "rows_cols_max")
@@ -256,7 +283,7 @@ def main():
     lines = []
     for i, c in enumerate(mf.CLAIMS, 1):
         lines.append(f"{CLAIM_TEXT[c]} & {100 * uq[c]:.0f} & {100 * frac[c]:.0f} ({100 * fin[c]:.0f}) & "
-                     f"{dev_pass[c]}/{len(devs)} \\\\")
+                     f"{100 * fr_ng[c]:.0f} & {100 * wk[c]:.0f} & {dev_pass[c]}/{len(devs)} \\\\")
     open(os.path.join(GEN, "tab_claims.tex"), "w").write("\n".join(lines) + "\n")
 
     # --- device matrix table
@@ -265,8 +292,22 @@ def main():
         dx = [m[-0.2][k]["Dx"] for k in TECHS]
         lo = [m[-0.2][k]["S0"] - m[-0.2][k]["S_1e+12"] for k in TECHS]
         si = " / ".join(f"${m[-1.0][k]['S_inf']:.2f}$" for k in TECHS)
-        lines.append(f"{lab} & {_drng(min(dx), max(dx))} & {_rng(min(lo), max(lo), '{:.1f}')} & {si} \\\\")
+        s2 = [m[-0.2][k]["S_inf"] for k in TECHS]
+        lines.append(f"{lab} & {_drng(min(dx), max(dx))} & {_rng(min(lo), max(lo), '{:.1f}')} & "
+                     f"{_rng(min(s2), max(s2), '{:.1f}')} & {si} \\\\")
     open(os.path.join(GEN, "tab_geom.tex"), "w").write("\n".join(lines) + "\n")
+    # claim 4 (HG, UL, DWF lose < 0.1 dec at 1e12, -1 V): the devices that break it, and by how much
+    c4 = "C4_m1V_HG_UL_DWF_loss_lt_0p1"
+    fails = []
+    for lab, m in devs.items():
+        if not mf.CLAIMS[c4](m):
+            worst = max(("heterogate", "gd_underlap", "dual_wf_gate"),
+                        key=lambda k: m[-1.0][k]["S0"] - m[-1.0][k]["S_1e+12"])
+            fails.append(f"{lab} ({SHORT[worst]}, "
+                         f"{m[-1.0][worst]['S0'] - m[-1.0][worst]['S_1e+12']:.2f}\\,dec)")
+    N["ClaimDevFailD"] = "; ".join(fails)
+    # deviation from the ceiling near the off state, over all matrix devices
+    N["DevNearCeilTwoMax"] = f"{max(abs(m[-0.2][k]['S_1e+12'] - m[-0.2][k]['S_inf']) for m in devs.values() for k in TECHS):.1f}"
     alld = [m[-0.2][k]["Dx"] for m in devs.values() for k in TECHS]
     N["DevDxTwoMax"] = _dx(max(alld))
     N["DevLossTwoMin"] = f"{min(m[-0.2][k]['S0'] - m[-0.2][k]['S_1e+12'] for m in devs.values() for k in TECHS):.1f}"
@@ -295,6 +336,20 @@ def main():
     dxn = base[base["it"] == "nominal"].set_index("device").Dx
     drain_only = dxn / (1.0 - st2.frac_src10.reindex(dxn.index))
     N["DxDrainOnlyHi"] = _dx(drain_only.max())
+    span = ens[np.isclose(ens.Vg, -0.2) & ens.device.isin(TECHS)].groupby("device").Dx.agg(lambda v: np.log10(v.max() / v.min()))
+    N["EnsDxSpanDecMin"], N["EnsDxSpanDecMax"] = f"{span.min():.0f}", f"{span.max():.0f}"
+    e2 = ens[np.isclose(ens.Vg, -0.2) & ens.device.isin(TECHS) & (ens["it"] != "no_field_enh")]
+    sp2 = e2.groupby("device").Dx.agg(lambda v: np.log10(v.max() / v.min()))
+    N["EnsDxSpanEnhMin"], N["EnsDxSpanEnhMax"] = f"{sp2.min():.0f}", f"{sp2.max():.0f}"
+    N["DxDrainOnlyFactorMax"] = f"{(drain_only / dxn).max():.1f}"          # per technique
+    # ceiling near the off state without the source-edge generation (techniques HG, LDD, UL)
+    s2 = base[base["it"] == "nominal"].set_index("device")
+    s2 = s2[np.isclose(s2.Vg, -0.2)] if "Vg" in s2 else s2
+    three = ["heterogate", "low_drain_doping", "gd_underlap"]
+    sinf_fq = s2.S_inf.reindex(three)
+    sinf_dr = sinf_fq - np.log10(1.0 - st2.frac_src10.reindex(three))
+    N["SinfThreeSpreadFq"] = f"{sinf_fq.max() - sinf_fq.min():.1f}"
+    N["SinfThreeSpreadDrain"] = f"{sinf_dr.max() - sinf_dr.min():.1f}"
     # --- floors: Auger generation and the gate-leakage density that would equal the 1e11 trap current
     fl = pd.read_csv(os.path.join(MF, "floors.csv"))
     N["AugerMax"] = _e(fl.I_auger.max())
@@ -335,6 +390,8 @@ def fig_robust(ens, devs):
             ax.plot([i, i], [v_enh.min(), v_enh.max()], color=COL[k], lw=2.2, solid_capstyle="butt")
             if met == "Dx" and k in u02.index:
                 ax.plot([i - 0.18] * 2, [u02.loc[k, "Dx_p05"], u02.loc[k, "Dx_p95"]], color="k", lw=1.2)
+            v_wk = val(ens[ens["it"].isin(["m_1.0", "m_2.0", "no_field_enh"])])
+            ax.plot(np.full(len(v_wk), i - 0.22), v_wk, ".", color=COL[k], ms=2.2, alpha=0.6)
             ax.plot(i, v_nom, "ko", ms=3.5, zorder=5)
             dv = [m[Vg][k]["Dx"] if met == "Dx" else (m[Vg][k]["S0"] - m[Vg][k]["S_1e+12"] if met == "loss"
                   else m[Vg][k]["S_inf"]) for m in devs.values()]
@@ -351,9 +408,10 @@ def fig_robust(ens, devs):
     axs[0].plot([], [], color="C0", lw=2.2, label="model-form envelope")
     axs[0].plot([], [], color="0.75", lw=5, label="incl. plain SRH")
     axs[0].plot([], [], "s", mfc="none", mec="0.3", ms=2.8, label="device matrix")
+    axs[0].plot([], [], ".", color="0.3", ms=4, label="not disfavored ($m^*$=1, 2, SRH)")
     # legend below the panels, so that it never covers data
     h, lab = axs[0].get_legend_handles_labels()
-    fig.legend(h, lab, loc="lower center", ncol=5, fontsize=6.5, frameon=False,
+    fig.legend(h, lab, loc="lower center", ncol=6, fontsize=6, frameon=False,
                bbox_to_anchor=(0.5, 0.0))
     for ax, t in zip(axs, "abc"):
         ax.text(0.02, 0.02, f"({t})", transform=ax.transAxes, fontsize=7)

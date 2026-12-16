@@ -2,9 +2,8 @@
 
 Simulation and analysis code for the paper
 
-> R. Sadman, M. N. Rayhan and G. Saha, *Trap-limited ceilings on ambipolar suppression in silicon
-> tunnel FETs: closed-form crossover metrics, model-form bounds and a falsifiable
-> interface-trap test*, submitted to *Micro and Nanostructures* (under review).
+> R. Sadman, M. N. Rayhan and G. Saha, *Ambipolar suppression in silicon tunnel FETs is trap-limited only
+> under strong field enhancement: self-consistent simulation and a trap-density crossover test*, submitted to *Micro and Nanostructures* (under review).
 
 The code quantifies how much of the ambipolar-current suppression of four drain-side
 techniques (hetero-gate dielectric, low drain doping, gate–drain underlap and drain-side
@@ -91,10 +90,10 @@ Run times are for a desktop CPU.
 .venv\Scripts\python -m src.audit.dd_check              # self-consistent 2D drift-diffusion vs fixed-QF (~2 h)
 .venv\Scripts\python -m src.audit.dd_check --mu high --tag muhigh --dits 0 1e12   # bulk-mobility bound
 .venv\Scripts\python -m src.audit.dd_check --mu doping --tag mudoping --dits 0 1e11 1e12   # Masetti mobility
-.venv\Scripts\python -m src.audit.dd_ding --mu doping --tag mudoping   # self-consistent check of the irradiation exclusion (D_it = 0)
+.venv\Scripts\python -m src.audit.dd_ding --mu doping --tag mudoping   # self-consistent check of the irradiation result (D_it = 0)
 .venv\Scripts\python -m src.audit.dd_ding --mu doping --variants nominal --traps-only --descending --tag mudoping_traps
 .venv\Scripts\python -m src.audit.dd_ding --mu doping --variants m_0.5 --traps-only --descending --tag mudoping_mhalf
-.venv\Scripts\python -m src.analysis.dd_ding_numbers    # numbers_dd_ding.tex (exclusion factors with transport)
+.venv\Scripts\python -m src.analysis.dd_ding_numbers    # numbers_dd_ding.tex (overprediction factors with transport)
 .venv\Scripts\python -m src.validation.ding2014 --add-variants   # trap variants added after the solve
 .venv\Scripts\python -m src.analysis.dd_numbers         # Table dd, numbers_dd.tex
 .venv\Scripts\python -m src.analysis.robustness_figs    # fig_robust, claim/device/trap-model tables
@@ -103,8 +102,26 @@ Run times are for a desktop CPU.
 .venv\Scripts\python -m src.analysis.dd_split_numbers   # numbers_dd_split.tex (self-consistent D_it-split slopes)
 .venv\Scripts\python -m src.validation.onstate_calibration   # separate on-state calibration, numbers_onstate.tex (needs the biswas2012 and wan2011 caches)
 .venv\Scripts\python -m src.validation.holdout score   # score holdout measurements against the frozen predictions (docs/holdout_protocol.md)
+.venv\Scripts\python -m src.audit.ea_mass_scan        # activation energy vs Hurkx mass (diagnostic, numbers_eamass.tex)
+.venv\Scripts\python -m src.audit.path_convergence_gs # gradient-at-start path convergence (numbers_pathgs.tex)
+.venv\Scripts\python -m src.audit.dd_profiles --devices heterogate low_drain_doping gd_underlap dual_wf_gate   # interface profiles, FQ vs DD, 1e12
+.venv\Scripts\python -m src.audit.dd_profiles --devices heterogate low_drain_doping gd_underlap dual_wf_gate --mu low --dit 1e11
+.venv\Scripts\python -m src.analysis.dd_profile_figs  # fig_qf, numbers_dd_profiles.tex
+.venv\Scripts\python -m src.audit.dd_check --refine 2 --devices heterogate dual_wf_gate gd_underlap low_drain_doping --dits 0 1e12 1e11 --tag r2   # DD mesh check
+.venv\Scripts\python -m src.analysis.dd_mesh_numbers  # numbers_dd_mesh.tex
+.venv\Scripts\python -m src.audit.dd_batch --workers 7  # DD ranking-stability and geometry batch (~1 day)
+.venv\Scripts\python -m src.analysis.dd_batch_numbers  # numbers_dd_batch.tex (trap variants, geometry matrix, self-consistent)
 # last: independent re-derivation of every derived number (exit code 1 if any check fails)
 .venv\Scripts\python -m src.analysis.math_checks
+# consistency of the manuscript (macros, abstract length, page count, wording rules)
+.venv\Scripts\python -m src.analysis.consistency_check
+```
+
+One command regenerates every table, figure and number from the cached results and checks
+that each number equals the stored snapshot (`tests/expected_numbers.json`):
+
+```
+.venv\Scripts\python -m src.reproduce          # add --full to also run the unit tests
 ```
 
 `src.validation.wan2011` and `src.validation.biswas2012` cache their solutions in
