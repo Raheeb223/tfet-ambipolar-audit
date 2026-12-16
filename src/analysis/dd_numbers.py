@@ -88,7 +88,7 @@ def main():
                         f"${_fmt_dx(b['Dx'])}$ & ${a['loss']:.1f}$ & ${b['loss']:.1f}$ \\\\")
         sel = [k for k in TECHS if (Vg, k) in sc]
         if sel:
-            N[f"DdSzShift{tag}"] = f"{max(abs(sc[(Vg, k)]['S0'] - fq[(Vg, k)]['S0']) for k in sel):.2f}"
+            N[f"DdSzShift{tag}"] = f"{np.ceil(100 * max(abs(sc[(Vg, k)]['S0'] - fq[(Vg, k)]['S0']) for k in sel)) / 100:.2f}"   # upper bound: round up
             N[f"DdLossMax{tag}"] = f"{max(sc[(Vg, k)]['loss'] for k in sel):.1f}"
             N[f"DdLossMin{tag}"] = f"{min(sc[(Vg, k)]['loss'] for k in sel):.1f}"
             N[f"FqLossMax{tag}"] = f"{max(fq[(Vg, k)]['loss'] for k in sel):.1f}"
@@ -103,6 +103,35 @@ def main():
     z = df[(df.D_it == 0) & (df.Vg <= -0.2 + 1e-9)]          # biases at which the metrics are read
     N["DdNoTrapDevPct"] = f"{100 * np.nanmax(np.abs(z.I_dd / z.I_fqf - 1)):.0f}"
     N["DdConsPct"] = f"{100 * np.nanmax(np.abs(df.I_dd + df.I_dd_source) / np.abs(df.I_dd)):.2g}"
+    # where the trap-free difference sits: BTBT (post-processed in both) vs bulk SRH/TAT
+    zb = z[z.I_fqf_btbt > 0]
+    N["DdNoTrapBtbtPct"] = f"{np.ceil(100 * np.nanmax(np.abs(zb.I_dd_btbt / zb.I_fqf_btbt - 1))):.0f}"
+    zw = z[np.isclose(z.Vg, -0.2) & (z.device == "dual_wf_gate")].iloc[0]
+    N["DdNoTrapDwfBulkShare"] = f"{100 * zw.I_fqf_bulk / zw.I_fqf:.0f}"
+    N["DdNoTrapDwfPct"] = f"{100 * abs(zw.I_dd / zw.I_fqf - 1):.0f}"
+    # self-consistent suppression that survives 1e12 at -0.2 V: S(1e12) = S0 - loss (low mobility)
+    s12 = [sc[(-0.2, k)]["S0"] - sc[(-0.2, k)]["loss"] for k in TECHS if (-0.2, k) in sc]
+    N["DdSurvTwelveLo"], N["DdSurvTwelveHi"] = f"{min(s12):.1f}", f"{max(s12):.1f}"
+    # reference current vs D_it in every self-consistent file: largest fall and rise (relative)
+    falls, rises = [], []
+    for f in (SRC, SRC_MU, SRC_DOP):
+        if not os.path.exists(f):
+            continue
+        q = pd.read_csv(f)
+        q = q[(q.device == "reference") & q.I_dd.notna() & (q.Vg <= -0.2 + 1e-9)]   # metric biases
+        for _, gq in q.groupby("Vg"):
+            i0 = gq[gq.D_it == 0].I_dd
+            if len(i0):
+                rel = gq.I_dd / i0.iloc[0] - 1
+                falls.append(-rel.min())
+                rises.append(rel.max())
+
+    def sci(v, p):
+        m, e = f"{v:.{p}e}".split("e")
+        return m + r"\times10^{" + str(int(e)) + "}"
+    N["DdRefFallMax"] = sci(max(max(falls), 1e-30), 0)
+    N["DdRefRiseMax"] = sci(max(rises), 1)
+    N["DdRefRiseMaxDec"] = f"{np.ceil(1e3 * np.log10(1 + max(rises))) / 1e3:.3f}"
     # trap-current choking: post-processed / self-consistent trap increment at 1e12, -0.2 V
     g = df[np.isclose(df.Vg, -0.2)].pivot_table(index="device", columns="D_it", values=["I_fqf", "I_dd"])
     inc_fq = g["I_fqf"][1e12] - g["I_fqf"][0.0]
@@ -133,13 +162,16 @@ def main():
                 N["DopLossMin"] = f"{min(sd[(-0.2, k)]['loss'] for k in sel):.1f}"
                 N["DopLossMax"] = f"{max(sd[(-0.2, k)]['loss'] for k in sel):.1f}"
                 dxs = [sd[(-0.2, k)]["Dx"] for k in sel]
-                N["DopDxMin"], N["DopDxMax"] = _fmt_dx(min(dxs)), _fmt_dx(max(dxs))
+                # bounds refer to this grid (Masetti runs start at a higher nonzero D_it)
+                glo, ghi = m.D_it[m.D_it > 0].min(), m.D_it.max()
+                fmt = lambda v: _fmt_dx(v, lo=glo, hi=ghi)
+                N["DopDxMin"], N["DopDxMax"] = fmt(min(dxs)), fmt(max(dxs))
                 # upper end with its relation (renders as "D_x <rel>" in the text)
                 N["DopDxMaxRel"] = N["DopDxMax"] if N["DopDxMax"][0] in "<>" else r"\le " + N["DopDxMax"]
                 N["DopSzShift"] = f"{max(abs(sd[(-0.2, k)]['S0'] - sc[(-0.2, k)]['S0']) for k in sel):.2f}"
                 one = [k for k in TECHS if (-1.0, k) in sd]
                 N["DopLossMaxOne"] = f"{max(sd[(-1.0, k)]['loss'] for k in one):.1f}"
-                N["DopDxMinOne"] = _fmt_dx(min(sd[(-1.0, k)]["Dx"] for k in one))
+                N["DopDxMinOne"] = fmt(min(sd[(-1.0, k)]["Dx"] for k in one))
         a = m[np.isclose(m.Vg, -0.2) & np.isclose(m.D_it, 1e12)].set_index("device").I_dd
         b = df[np.isclose(df.Vg, -0.2) & np.isclose(df.D_it, 1e12)].set_index("device").I_dd
         rr = (a / b).reindex(TECHS).dropna()

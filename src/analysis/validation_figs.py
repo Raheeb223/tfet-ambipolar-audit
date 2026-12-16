@@ -119,7 +119,9 @@ def fig_validation(sim):
     a-priori range (10 nm); band: envelope over offsets 0-20 nm (both at the nominal D_it).
     Measured points within 0.3 decade of the instrument floor are drawn open."""
     fig, axs = plt.subplots(1, 2, figsize=(7.0, 2.7))
-    cols = {10: "C0", 25: "C3", 40: "C2", 50: "C9"}
+    # Okabe-Ito colors plus one marker shape per L_IN (readable without color)
+    cols = {10: "#0072B2", 25: "#D55E00", 40: "#009E73", 50: "#CC79A7"}
+    mks = {10: "o", 25: "s", 40: "^", 50: "D"}
     offs = sorted(sim.offset_nm.unique())
     mid = offs[len(offs) // 2]
     for ax, dev in zip(axs, ("sio2", "hfo2")):
@@ -127,8 +129,9 @@ def fig_validation(sim):
             c = cols.get(L, "k")
             Vm, Im = measured(dev, L)
             low = Im < FLOOR * 10 ** 0.3
-            ax.semilogy(Vm[~low], Im[~low], "o", ms=2.2, color=c, label=f"meas. $L_{{IN}}$={L} nm")
-            ax.semilogy(Vm[low], Im[low], "o", ms=2.2, color=c, mfc="none", mew=0.5)
+            mk = mks.get(L, "o")
+            ax.semilogy(Vm[~low], Im[~low], mk, ms=2.6, color=c, label=f"meas. $L_{{IN}}$={L} nm")
+            ax.semilogy(Vm[low], Im[low], mk, ms=2.6, color=c, mfc="none", mew=0.5)
             curves = [sim_curve(sim, dev, L, o, "nonlocal", D_NOM[dev]) for o in offs]
             V = curves[0][0]
             Is = np.array([np.interp(V, v, i) for v, i in curves])
@@ -145,7 +148,8 @@ def fig_validation(sim):
     axs[0].plot([], [], "k-", label="nonlocal (cal.) + TAT, offset 10 nm")
     axs[0].fill_between([], [], [], color="k", alpha=0.15, lw=0, label="offset 0–20 nm")
     axs[0].plot([], [], "k:", label="local Kane (cal.)")
-    axs[0].plot([], [], "o", ms=2.2, color="k", mfc="none", mew=0.5, label="at floor")
+    axs[0].plot([], [], "o", ms=2.6, color="k", mfc="none", mew=0.5, label="at floor (open)")
+    axs[0].plot([], [], " ", label="line and band colors follow $L_{IN}$")
     axs[0].legend(loc="upper center", bbox_to_anchor=(1.1, -0.2), ncol=4, frameon=False)
     _save(fig, "fig_validation")
 

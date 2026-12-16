@@ -34,7 +34,8 @@ D_SIO2 = 1e10
 VG_MIN_ON = 1.0
 AGO_T = (300, 360, 390, 420)
 BIS_VD = {"0p5": 0.5, "1p0": 1.0, "1p5": 1.5}
-COL = {0.5: "C0", 1.0: "C3", 1.5: "C2"}
+COL = {0.5: "#0072B2", 1.0: "#D55E00", 1.5: "#009E73"}    # Okabe-Ito
+MK_VD = {0.5: "o", 1.0: "s", 1.5: "^"}                       # shapes: readable without color
 
 
 def arrhenius(T, I):
@@ -113,7 +114,7 @@ def fig_extval(sim, ago, Ea_min, Imin, mod, lv):
     for key, Vd in BIS_VD.items():
         c = COL[Vd]
         Vm, Im = biswas_measured(key)
-        ax.semilogy(Vm, Im, "o", ms=2.4, color=c, label=f"meas. $V_D$={Vd:g} V")
+        ax.semilogy(Vm, Im, MK_VD[Vd], ms=2.6, color=c, label=f"meas. $V_D$={Vd:g} V")
         nl = biswas_model(sim, Vd, "nonlocal")
         ax.semilogy(nl[len(nl) // 2][0], nl[len(nl) // 2][1], "-", color=c, lw=1.0)
         lo = biswas_model(sim, Vd, "local")
@@ -141,10 +142,21 @@ def fig_extval(sim, ago, Ea_min, Imin, mod, lv):
 
     ax = axs[2]
     cats = ["BTBT-limited", "trap-limited"]
-    bt, tr = mod[mod.regime == "btbt"].Ea_total, mod[mod.regime == "trap"].Ea_total
-    for k, s in enumerate((bt, tr)):
-        ax.plot([k - 0.12, k - 0.12], [s.min(), s.max()], "-", color="C0", lw=5, alpha=0.6,
-                solid_capstyle="butt", label="model" if k == 0 else None)
+    bt = mod[mod.regime == "btbt"].Ea_total
+    ax.plot([-0.2, -0.2], [bt.min(), max(bt.max(), bt.min() + 0.025)], "-", color="0.25", lw=4,
+            alpha=0.8, solid_capstyle="butt", label="nominal model, total current")
+    # trap-limited group, one basis for every bar: interface-TAT current at -0.2 V, range over
+    # HG, LDD and UL (src.audit.ea_mass_scan; same Arrhenius fit as Sec. 5.6)
+    scan = pd.read_csv(os.path.join("results", "model_form", "it_ea_mass_scan.csv"))
+    s02 = scan[np.isclose(scan.Vg, -0.2) & scan.device.isin(["heterogate", "low_drain_doping", "gd_underlap"])]
+    bars = (("m_0.25", "#0072B2", "IT-TAT, nominal ($m^*$=0.25)"), ("m_2", "#E69F00", "IT-TAT, $m^*$=2"),
+            ("m_3", "#009E73", "IT-TAT, $m^*$=3"), ("m_4", "#CC79A7", "IT-TAT, $m^*$=4"),
+            ("no_field_enh", "0.55", "IT-TAT, plain SRH"))
+    for j, (v, c, lab) in enumerate(bars):
+        e = s02[s02.variant == v].Ea
+        x = 0.62 + 0.075 * j
+        ax.plot([x, x], [e.min(), max(e.max(), e.min() + 0.025)], "-", color=c, lw=3.2, alpha=0.9,
+                solid_capstyle="butt", label=lab)
     ax.plot([1 + 0.12] * len(ago), ago.Ea, "s", ms=3, color="k", mfc="none",
             label="Der Agopian, per $V_{GS}$")
     ax.plot([1 + 0.12], [Ea_min], "s", ms=4, color="k", label="Der Agopian, $I_{min}$")
@@ -154,10 +166,10 @@ def fig_extval(sim, ago, Ea_min, Imin, mod, lv):
             label="Luong, BTBT ($<$0.1 eV)")
     ax.set_xticks([0, 1]); ax.set_xticklabels(cats)
     ax.set_xlim(-0.5, 1.5)
-    ax.set_ylim(0, 0.55)
+    ax.set_ylim(0, 0.95)
     ax.set_ylabel("Activation energy $E_a$ (eV)")
     ax.set_title("(c) Temperature signature", fontsize=8)
-    ax.legend(fontsize=5.0, frameon=False, loc="center left", bbox_to_anchor=(0.0, 0.62))
+    ax.legend(fontsize=4.8, frameon=False, loc="upper left", bbox_to_anchor=(-0.02, 1.0))
     fig.tight_layout()
     _save(fig, "fig_extval")
 
@@ -182,9 +194,12 @@ def write_data_table():
     lines = []
     for (src, figr, role), (nc, npts) in groups.items():
         c = next(v for kk, v in cite.items() if src.startswith(kk.split()[0]) or kk in src)
-        lines.append(f"{c} & {figr} & {nc} & {npts} & {what[(role,)]}\\\\")
+        use = what[(role,)]
+        if src.startswith("L. Ding") and role == "validation":   # added after the analysis was frozen
+            use = "post hoc check"
+        lines.append(f"{c} & {figr} & {nc} & {npts} & {use}\\\\")
     lv = load_values()
-    lines.append("\\cite{luong2017} & text & -- & 5 & $E_a$, $E_t$, $\\Dit$\\\\")
+    lines.append("\\cite{luong2017} & text & -- & 5 & $E_a$, $E_t$, $\\Dit$, $N_{it}$\\\\")
     lines.append("\\cite{krishnaraja2019} & text & -- & 3 & UL vs.\\ overlap\\\\")
     assert sum(1 for k in lv if k.startswith("luong")) == 5
     assert sum(1 for k in lv if k.startswith("krishnaraja")) == 3
@@ -221,6 +236,11 @@ def angle_numbers():
     assert (wa.bias > 0).all(), "text says angle-complete paths overpredict Wan"
     N["WanAngBiasLo"], N["WanAngBiasHi"] = f"{wa.bias.min():.1f}", f"{wa.bias.max():.1f}"
     N["WanRowsAbsLo"], N["WanRowsAbsHi"] = f"{wr.bias.abs().min():.1f}", f"{wr.bias.abs().max():.1f}"
+    # like-for-like rms (same points, both path models) for the on-state table
+    N["BisAngRmsLo"], N["BisAngRmsHi"] = f"{ba.rms.min():.1f}", f"{ba.rms.max():.1f}"
+    N["BisRowsRmsLo"], N["BisRowsRmsHi"] = f"{br.rms.min():.1f}", f"{br.rms.max():.1f}"
+    pool = lambda g: float(np.sqrt((g.n * g.rms ** 2).sum() / g.n.sum()))  # noqa: E731
+    N["WanAngRmsPooled"], N["WanRowsRmsPooled"] = f"{pool(wa):.1f}", f"{pool(wr):.1f}"
     a = pd.read_csv(f["aud"])
     a["gain"] = a.I_ang_max / a[["I_x", "I_y"]].max(axis=1)
     g = {(dv, round(vg, 1)): gn for dv, vg, gn in zip(a.device, a.Vg, a.gain)}
@@ -264,6 +284,9 @@ def write_outputs():
     N["LuongTrapLo"], N["LuongTrapHi"] = (f"{v:.2f}" for v in lv["luong_trap_level"]["value"])
     N["LuongDitMos"] = _e(lv["luong_Dit_moscap"]["value"])
     N["LuongNit"] = _e(lv["luong_Nit_tfet"]["value"])
+    # TFET N_it per unit energy (charge-pumping window 0.3-0.6 eV) over the capacitor D_it
+    rr = [lv["luong_Nit_tfet"]["value"] / w / lv["luong_Dit_moscap"]["value"] for w in (0.6, 0.3)]
+    N["LuongRatioLo"], N["LuongRatioHi"] = f"{rr[0]:.0f}", f"{rr[1]:.0f}"
     N["KrishIminDec"] = f"{np.log10(lv['krishnaraja_Imin_overlap']['value'] / lv['krishnaraja_Imin_underlap']['value']):.1f}"
     N["KrishIonDec"] = f"{np.log10(lv['krishnaraja_Ion_ratio']['value']):.1f}"
     if os.path.exists(BIS_SIM):

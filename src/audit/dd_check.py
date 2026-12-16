@@ -7,7 +7,10 @@ generation (src.devices.tfet_dd) with the audit's post-processed current on the 
 BTBT (rows and columns), tau = 1e-7 s, uniform D_it, nominal Hurkx enhancement, 300 K.
 
 Run:  python -m src.audit.dd_check [--refine 1] [--mu high] [--devices ...] [--dits ...]
+                                  [--audit configs/geom_tsi5.yaml] [--variant m_2.0] [--out DIR]
       -> results/transport_dd/dd_compare[_<tag>].csv
+--variant takes a trap-model variant name of src.audit.model_form.IT_VARIANTS (default nominal);
+--audit takes any audit config (device matrix, geometry); the defaults reproduce the paper runs.
 """
 
 import argparse
@@ -42,11 +45,12 @@ def fixed_qf(c, Vgs):
     return out
 
 
-def run(devices, dits, refine, mu, tag, audit_file="configs/audit_calibrated.yaml", it_changes=None):
+def run(devices, dits, refine, mu, tag, audit_file="configs/audit_calibrated.yaml", it_changes=None,
+        out=OUT):
     audit = load_yaml(audit_file)
     calib = json.load(open(audit["calibration"]))
-    os.makedirs(OUT, exist_ok=True)
-    path = os.path.join(OUT, f"dd_compare{'_' + tag if tag else ''}.csv")
+    os.makedirs(out, exist_ok=True)
+    path = os.path.join(out, f"dd_compare{'_' + tag if tag else ''}.csv")
     done = pd.read_csv(path) if os.path.exists(path) else pd.DataFrame()
     rows = done.to_dict("records")
     mu_n, mu_p = MOBILITY[mu]
@@ -92,10 +96,16 @@ def main():
                                                      "gd_underlap", "dual_wf_gate"])
     ap.add_argument("--dits", nargs="*", type=float, default=DITS)
     ap.add_argument("--m-tunnel", type=float, default=None, help="interface Hurkx m* (default nominal)")
+    ap.add_argument("--variant", default="nominal", help="trap variant (model_form.IT_VARIANTS)")
+    ap.add_argument("--audit", default="configs/audit_calibrated.yaml")
+    ap.add_argument("--out", default=OUT)
     ap.add_argument("--tag", default="")
     a = ap.parse_args()
-    ch = {"m_tunnel": a.m_tunnel} if a.m_tunnel is not None else None
-    run(a.devices, a.dits, a.refine, a.mu, a.tag, it_changes=ch)
+    from src.audit.model_form import IT_VARIANTS
+    ch = dict(IT_VARIANTS[a.variant])
+    if a.m_tunnel is not None:
+        ch["m_tunnel"] = a.m_tunnel
+    run(a.devices, a.dits, a.refine, a.mu, a.tag, audit_file=a.audit, it_changes=ch or None, out=a.out)
 
 
 if __name__ == "__main__":
