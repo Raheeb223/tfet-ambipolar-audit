@@ -32,8 +32,13 @@ device simulations use the open-source solver [DEVSIM](https://devsim.org).
   a structural model-form ensemble (tunneling path, trap model, field enhancement, capture
   cross-sections, trap spectra), geometry variants, charged traps and a self-consistent
   drift–diffusion solution that bounds the fixed-quasi-Fermi post-processing.
-- **Holdout test.** Pre-registered predictions for a D_it-split experiment are frozen in
+- **Holdout test.** Predictions for a D_it-split experiment were frozen on 23 Oct 2026 in
   `data/holdout/` with a SHA-256 hash; `docs/holdout_protocol.md` specifies the measurement.
+  The frozen plain-device predictions come from the fixed-quasi-Fermi post-processing and did
+  not survive the later self-consistent check (the plain device barely responds to the traps in
+  any branch). The test must therefore use a technique device, and the self-consistent
+  technique-device slopes (`src/analysis/dd_split_numbers.py`) were computed after the freeze,
+  so they are not pre-registered. The frozen files are kept unchanged.
 
 ## Installation
 
@@ -153,7 +158,7 @@ src/dataio/         digitized-data loader; enforces "never calibrate on validati
 src/dataio/         plot_digitizer.py (vector/raster), extract_literature.py (all curves)
 src/calibration/    btbt_calibration.py (junction J(F) fit of local and nonlocal Kane)
 src/validation/     wan2011.py (frozen-model validation on measured SOI TFETs), biswas2012.py (on-state),
-                    holdout.py (pre-registered holdout test of the trap model),
+                    holdout.py (holdout test of the trap model against frozen predictions),
                     onstate_calibration.py (separate on-state calibration, cross-calibration test),
                     ding2014.py (post-hoc check on a measured radiation-induced trap increase)
 src/audit/          run_audit.py (solve + cache + scenarios), metrics.py, charged_traps.py,
@@ -219,8 +224,10 @@ These are discussed in full in the paper (Sec. 6.6); the main ones are:
 - **Trap field enhancement.** The near-off-state trap limit depends on the field
   enhancement of interface trap-assisted tunneling, which no published data set constrains
   on the same devices. The retrospective irradiation check (Ding et al. 2014) disfavors
-  strong enhancement (m* ≤ 0.5), but on a different junction and device. The decisive
-  measurement is the pre-registered D_it-split experiment in `docs/holdout_protocol.md`.
+  strong enhancement (m* ≤ 0.5), but on a different junction and device, and the measured
+  excess current of HfO2 TFETs (Wan et al. 2011) favors it, so the two indirect tests
+  disagree. A D_it-split experiment on a technique device (`docs/holdout_protocol.md`) could
+  settle the question.
 - **Traps are uncharged** in the main audit, which makes the current exactly linear in D_it.
   `src/audit/charged_traps.py` solves the self-consistent case (|ΔS| ≤ 0.16 decade up to
   1e12 cm⁻² eV⁻¹, 0.37 decade at 5e12).
