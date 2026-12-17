@@ -60,7 +60,7 @@ The commands below regenerate every figure, table and in-text number of the pape
 Run times are for a desktop CPU.
 
 ```powershell
-.venv\Scripts\python -m pytest                    # all tests (~45 s)
+.venv\Scripts\python -m pytest                    # all tests (~3-4 min; needs the calibration step below first)
 .venv\Scripts\python -m pytest -m "not devsim"    # fast unit tests only
 .venv\Scripts\python -m src.devices.diode_1d      # 1D diode sweep -> results/diode_1d/
 .venv\Scripts\python -m src.dataio.digitized      # validate data/digitized/metadata.yaml
@@ -175,7 +175,11 @@ results/            generated outputs (git-ignored; regenerate from scripts)
 
 ## Verification
 
-`python -m pytest` runs the unit and solver-verification tests (about 45 s);
+`python -m pytest` runs the unit and solver-verification tests (about 3-4 min on a laptop;
+on a fresh clone run `python -m src.calibration.btbt_calibration` first). GitHub Actions runs
+the 122 tests that do not call the DEVSIM 2D/1D solver (`-m "not devsim"`) on every push; the
+18 solver tests are run locally, because the 2D solves do not converge on the GitHub Windows
+runner (cause not yet identified);
 `python -m src.analysis.math_checks` independently re-derives every derived number in the
 paper and exits with code 1 if any check fails.
 
