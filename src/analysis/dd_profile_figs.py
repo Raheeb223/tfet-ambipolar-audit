@@ -96,7 +96,8 @@ def numbers():
     s = pd.concat(rows)
     npdd = np.minimum(s.np_ni2_dd_src, s.np_ni2_dd_drn)
     N["QfNpDdMin"] = f"{np.floor(npdd.min() * 100) / 100:.2f}"
-    N["QfNpFq"] = f"{s.np_ni2_fq_drn.max():.1e}"
+    m, e = f"{s.np_ni2_fq_drn.max():.1e}".split("e")
+    N["QfNpFq"] = f"{m}\\times10^{{{int(e)}}}"  # LaTeX form, e.g. 1.6\times10^{-17}
     # the same at 1e11 (low mobility): np/n_i^2 at the FQ drain-side generation peak, throttling
     f11 = os.path.join(DD, "profiles_summary_low_1e11.csv")
     if os.path.exists(f11):
