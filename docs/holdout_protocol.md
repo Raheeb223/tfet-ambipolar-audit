@@ -1,11 +1,13 @@
 # Holdout measurement protocol: does interface-trap tunneling limit ambipolar suppression?
 
-The audit finds that near the off state (V_GS = -0.2 V) interface traps cap the suppression of
-every technique at D_it of order 1e8-1e9 cm^-2 eV^-1, **if** the traps are field-enhanced as in
-the standard Hurkx model (tunneling mass m* <= 0.5). With weak enhancement (m* >= 2) or plain
-SRH they do not. Published data cannot decide which applies: no study reports the trap density
-and the off-state current behaviour on the same devices. This protocol defines the measurement
-that decides it.
+Near the off state (V_GS = -0.2 V), interface traps limit the suppression of ambipolar current
+**only if** they are strongly field-enhanced, as in the standard Hurkx model (tunneling mass
+m* <= 0.5). With weak enhancement (m* >= 2) or plain SRH they do not. The fixed-quasi-Fermi
+post-processing overstates the trap current near the off state; the self-consistent
+drift-diffusion solution is the better estimate (see the paper). Indirect published evidence
+disfavors strong enhancement but does not exclude it, and the two indirect tests disagree: no
+study reports the trap density and the off-state current behaviour on the same devices. This
+protocol defines a measurement that could settle the question.
 
 The model predictions were frozen before any such data existed:
 `data/holdout/frozen_components.csv` (current components versus temperature for every trap
@@ -13,7 +15,32 @@ model variant), its SHA-256 in `frozen_components.csv.sha256`, and the readable 
 `frozen_ea_table.csv`. The git history dates them. The scoring script
 (`src/validation/holdout.py`) refuses to run if they change, and fits nothing to the new data.
 
-## What the predictions say
+## Status of the frozen predictions (December 2026)
+
+The frozen predictions come from the fixed-quasi-Fermi post-processing. After the freeze, both
+split densities (1e12/sqrt(10) and 1e12*sqrt(10) cm^-2 eV^-1) were solved self-consistently for
+all five devices (`python -m src.analysis.dd_split_numbers`, output in
+`results/transport_dd/dd_split_slopes.csv`). This changes how the test must be run:
+
+- **The frozen plain-device predictions are void.** Solved self-consistently, the plain device
+  barely responds to the traps in any branch (slope 0.00 for nominal traps and for m* = 2,
+  against the frozen 0.71 and 0.05), so a plain device alone cannot separate the branches.
+- **The test must use a technique device.** On heterogate (HG) and underlap (UL) devices the
+  self-consistent slope is 0.36-0.39 for nominal traps and 0.01-0.05 for m* = 2. On LDD-type
+  devices the slope does not discriminate (the order is reversed).
+- **The lost suppression also separates the branches:** at the lower split density
+  (3.2e11 cm^-2 eV^-1) the traps remove 0.7-2.0 decades with nominal traps and at most 0.4
+  decade with m* = 2.
+- These self-consistent values were computed **after** the freeze, so a test of them is a check
+  of the model, not of a pre-registered prediction.
+
+The archived frozen files are left unchanged, and `holdout.py score` still compares with them.
+Use its verdict for a technique device only together with the self-consistent slopes above,
+and do not use it for a plain device.
+
+## What the frozen (post-processed) predictions say
+
+Superseded for the plain device by the self-consistent check above; kept as archived.
 
 For a plain Si p-i-n TFET (simulated `reference` device) at the off-state point, every trap
 variant predicts E_a of about 0.07 eV, so **activation energy alone cannot separate them**.
@@ -30,9 +57,11 @@ What separates them is how the off-state current responds to the trap density:
 `frozen_ea_table.csv`; slopes there are across a tenfold split centred on D_it.)
 
 A measured activation energy well above ~0.13 eV on a plain device is predicted by none of the
-variants at D_it <= 1e12. That outcome rejects the whole trap model class, which would be an
-important result in its own right; the published 0.43-0.45 eV (Der Agopian 2012, Luong 2017,
-different devices from their trap measurements) already points that way.
+variants at D_it <= 1e12. Such a value would favor neither branch; it would point to a thermally
+activated path the model class lacks (for example traps away from the drain-side gate edge) or
+to a difference between the measured and the simulated devices. The published 0.43-0.45 eV
+(Der Agopian 2012, Luong 2017, different devices from their trap measurements) are of this
+kind.
 
 ## Devices
 
@@ -46,8 +75,9 @@ different devices from their trap measurements) already points that way.
   also creates oxide charge and traps at other interfaces, which then need their own
   characterization.
 - At least 3 devices per split, so that device-to-device spread can be seen.
-- Preferably both a plain device and a device with a suppression technique, so that S_inf and
-  D_x can be measured (see "Metrics" below).
+- A device with a suppression technique is required, preferably heterogate or underlap (see
+  "Status of the frozen predictions" above). A plain device from the same splits is useful as
+  the reference for S_inf (see "Metrics" below), but its slope does not separate the branches.
 - Note any suppression technique (heterogate, low drain doping, underlap, dual work function);
   set `sim_devices` in `configs/holdout.yaml` to the matching simulated device(s), or to
   `[reference]` for a plain device.

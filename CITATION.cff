@@ -1,6 +1,6 @@
 cff-version: 1.2.0
 message: "If you use this workflow or the digitized data, please cite the paper and this software."
-title: "tfet-ambipolar-audit: calibrated audit of interface-trap limits on ambipolar suppression in silicon tunnel FETs"
+title: "tfet-ambipolar-audit: code and data for 'Ambipolar suppression in silicon tunnel FETs is trap-limited only under strong field enhancement'"
 authors:
   - family-names: Sadman
     given-names: Raheeb

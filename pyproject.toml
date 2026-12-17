@@ -1,7 +1,7 @@
 [project]
 name = "tfet-ambipolar-audit"
 version = "1.2.0"
-description = "Calibrated audit of interface-trap limits on ambipolar suppression in silicon tunnel FETs (DEVSIM)"
+description = "Self-consistent simulation of interface-trap limits on ambipolar suppression in silicon tunnel FETs (DEVSIM)"
 readme = "README.md"
 license = { text = "MIT" }
 authors = [

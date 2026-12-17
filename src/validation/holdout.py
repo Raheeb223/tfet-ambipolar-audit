@@ -18,6 +18,12 @@ published data set provides for the same devices. This module
 Nothing is fitted to holdout data: the score only compares. Settings and assumptions:
 configs/holdout.yaml.
 
+Note (Dec 2026): the frozen predictions come from the fixed-quasi-Fermi post-processing. The
+later self-consistent check (src/analysis/dd_split_numbers.py) found that the plain device
+barely responds to the traps in any branch, so the frozen plain-device predictions are void
+and the test must use a technique device; those self-consistent slopes were computed after the
+freeze. The frozen files are kept unchanged. See docs/holdout_protocol.md.
+
 Run:  python -m src.validation.holdout freeze
       python -m src.validation.holdout score --meas data/holdout/measured.csv \
                                              --devices data/holdout/devices.yaml
@@ -131,7 +137,7 @@ def freeze(cfg, force=False):
 
 # ------------------------------------------------------------------ paper numbers
 def numbers(cfg, out="paper/generated/numbers_holdout.tex", D=1e12):
-    """Macros for the manuscript from the frozen predictions (plain reference device, decisive
+    """Macros for the manuscript from the frozen predictions (plain reference device, off-state
     bias, tenfold split centred on D)."""
     comp = load_frozen(cfg)
     comp = comp[comp.device == "reference"]
