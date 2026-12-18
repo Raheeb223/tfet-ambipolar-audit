@@ -85,7 +85,7 @@ def nonlocal_maps(coord, Ec, Ev, Efn, Efp, widths, A, B, Eg, P, kT, dE):
     Ec, Ev, Efn, Efp: (n_lines, n_coord); widths: (n_lines,) cm. Returns (gn, gp, I) where
     gn / gp (pairs s^-1 per cm of depth, same shape) put each path's electron at its
     conduction-band end and its hole at its valence-band end, and I (A/cm) is the total,
-    equal to sum_j line_current(...) * widths[j] (tests/test_tfet_dd.py).
+    equal to sum_j line_current(...) * widths[j].
     """
     gn, gp = np.zeros_like(Ec), np.zeros_like(Ec)
     I = 0.0

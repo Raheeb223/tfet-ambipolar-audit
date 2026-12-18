@@ -42,7 +42,7 @@ VGS = (-1.0, -0.6, -0.2)
 TEMPS = (300.0, 358.15, 398.15)
 TAU = 1e-7
 TECHS = ("heterogate", "low_drain_doping", "gd_underlap", "dual_wf_gate")
-FD = dict(n_bins=24, h=1e-8)                       # converged: tests/test_field_paths.py, fd_convergence.csv
+FD = dict(n_bins=24, h=1e-8)                       # converged: fd_convergence.csv
 OPT = dict(n_angles=36, cell=5e-8, h=2e-8)
 TAIL_EV = 0.05                                     # band-tail gap reduction (eV), generous
 EG300 = 1.1245

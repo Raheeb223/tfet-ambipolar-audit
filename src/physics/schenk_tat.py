@@ -105,7 +105,7 @@ def gamma_schenk(F, Et, T, S=S_HUANG_RHYS, hw=HW_EV, m_rel=M_SCHENK, panels=24):
 # ------------------------------------------------------------------ tabulated form
 # Direct quadrature costs ~6 ms per (F, Et) point, too slow for full-mesh post-processing over
 # many solutions. g is smooth in (log10 F, Et), so it is tabulated once per (T, S, hw, m) and
-# interpolated with a bicubic spline in log g; tests/test_schenk_tat.py bounds the error.
+# interpolated with a bicubic spline in log g.
 TAB_LOGF = (2.0, 7.4, 217)      # log10 F (V/cm): 1e2 .. 2.5e7, step 0.025
 TAB_ET = (0.005, 1.2, 240)      # band-to-trap energy (eV), step 0.005
 _TABLES = {}

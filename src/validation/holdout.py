@@ -19,7 +19,7 @@ Nothing is fitted to holdout data: the score only compares. Settings and assumpt
 configs/holdout.yaml.
 
 Note (Dec 2026): the frozen predictions come from the fixed-quasi-Fermi post-processing. The
-later self-consistent check (src/analysis/dd_split_numbers.py) found that the plain device
+later self-consistent check found that the plain device
 barely responds to the traps in any branch, so the frozen plain-device predictions are void
 and the test must use a technique device; those self-consistent slopes were computed after the
 freeze. The frozen files are kept unchanged. See docs/holdout_protocol.md.
