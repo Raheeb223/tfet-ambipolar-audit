@@ -7,8 +7,7 @@ the audit devices the self-consistent solution throttles the trap current, so th
 post-processed bias of each variant may be too high. This module solves the same devices with
 the coupled Poisson/continuity solution (src.devices.tfet_dd) and, on the same mesh, the
 fixed-quasi-Fermi current, and reports kappa(V) = I_dd / I_fqf. The self-consistent bias of a
-variant is its post-processed bias plus the mean of log10 kappa at the measured points
-(src.analysis.dd_wan_numbers).
+variant is its post-processed bias plus the mean of log10 kappa at the measured points.
 
 Run:  python -m src.audit.dd_wan --L 10 --variants nominal m_0.5 [--mu doping] [--D 1e12]
       -> results/transport_dd/dd_wan_<mu>_L<L>_<tag>.csv

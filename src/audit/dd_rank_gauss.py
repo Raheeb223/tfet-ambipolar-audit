@@ -6,7 +6,6 @@ RANK_DITS, 7 gate biases, Masetti doping-dependent mobility). Output goes to
 results/transport_dd/rank_gauss/, so no existing rank file is touched.
 
 Run:  python -m src.audit.dd_rank_gauss      (about 2.5 h on 4 cores / 8 threads)
-Then: python -m src.analysis.gapfill_numbers
 """
 import os
 import time

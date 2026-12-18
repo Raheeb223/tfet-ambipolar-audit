@@ -8,7 +8,7 @@ Electrostatics: Poisson with two fixed quasi-Fermi levels, holes tied to the sou
 In the off and ambipolar states the device carries < 1 uA/um, the generated carriers
 do not change the potential, and every generated pair is collected, so the terminal
 current is I = q * integral(G) dA. That is the same balance the 1D diode test checks
-against the full drift-diffusion solution (< 3 %, tests/test_diode_1d.py). It is NOT
+against the full drift-diffusion solution (< 3 %). It is NOT
 valid in the strong on-state, which the audit does not need.
 
 Generation (post-processed on the converged potential):

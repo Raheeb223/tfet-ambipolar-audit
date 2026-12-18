@@ -73,7 +73,7 @@ def gamma_fast(F, dE_eV, T, m_rel=M_HURKX, panels=6):
     Same integrand and window as `gamma_integral` (peak at u0, capped at the u = 1
     endpoint for high fields), evaluated with `panels` x 24-point Gauss-Legendre.
     Valid at all fields, unlike `gamma_approx`: max relative error vs `gamma_integral`
-    1.2e-6 over F = 1e2-1e7 V/cm, dE = 0.2-0.7 eV, T = 200-400 K (tests/test_hurkx_tat.py).
+    1.2e-6 over F = 1e2-1e7 V/cm, dE = 0.2-0.7 eV, T = 200-400 K.
     `dE_eV` may be a scalar or an array broadcastable with F.
     """
     F = np.abs(np.asarray(F, dtype=float))

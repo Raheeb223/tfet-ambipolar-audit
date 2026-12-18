@@ -11,7 +11,7 @@ count rests on the check, not on the assumption:
      favourable alignment within +-ALIGN_DV);
   2. self-consistent: src.audit.dd_ding is run for the same variants (doping-dependent mobility),
      and the post-processed ratio is multiplied by the smallest throttling factor
-     kappa = Delta I_dd / Delta I_fqf within +-ALIGN_DV, as in src.analysis.dd_ding_numbers.
+     kappa = Delta I_dd / Delta I_fqf within +-ALIGN_DV.
 
 "gate_only" is not run: the check already places all traps on the gate interface, so that
 variant is identical to "nominal" here.
@@ -34,6 +34,7 @@ import pandas as pd
 
 from src.devices import tfet_2d as t
 from src.validation import ding2014 as dg
+from src.validation.ding2014 import ALIGN_DV
 
 FAMILY = ("sigma_1e-14", "sigma_n100p", "sigma_p100n", "m_0.1", "u_shape", "gauss_up0.3",
           "gauss_dn0.3", "damage_x10", "damage_x10_5nm", "damage_x10_20nm")
@@ -101,9 +102,32 @@ def check(sim, variants):
     return df, summ
 
 
+def kappa(ok, fq, v):
+    """Self-consistent over post-processed irradiation response at each V_GS where both
+    densities converged."""
+    Ds = sorted(fq[fq.variant == v].D_it.unique())
+    if len(Ds) < 2:
+        return None
+    lo, hi = Ds[0], Ds[-1]
+    a = ok[ok.variant == v].pivot_table(index="Vg", columns="D_it", values="I_dd")
+    b = fq[fq.variant == v].pivot_table(index="Vg", columns="D_it", values="I_fqf")
+    if lo not in a or hi not in a:
+        return None
+    k = ((a[hi] - a[lo]) / (b[hi] - b[lo])).dropna()
+    return k if len(k) else None
+
+
+def k_min(k, V):
+    """Smallest kappa in [V - ALIGN_DV, V + ALIGN_DV] (log-linear interpolation, window clipped
+    to the converged range; kappa falls with V_GS, so clipping the low end is conservative)."""
+    x = k.index.values
+    lo, hi = max(V - ALIGN_DV, x.min()), min(V + ALIGN_DV, x.max())
+    pts = np.r_[lo, hi, x[(x > lo) & (x < hi)]]
+    return float(np.min(10 ** np.interp(pts, x, np.log10(k.values))))
+
+
 def dd(variants):
-    """Self-consistent correction of the post-processed ratio (as src.analysis.dd_ding_numbers)."""
-    from src.analysis.dd_ding_numbers import kappa, k_min
+    """Self-consistent correction of the post-processed ratio."""
     fs = sorted(glob.glob(os.path.join("results", "transport_dd", "dd_ding_mudoping_family_*.csv")))
     df = pd.concat([pd.read_csv(f) for f in fs], ignore_index=True)
     df = df[df.D_it > 0]
