@@ -59,6 +59,10 @@ IT_LABEL = {
 }
 
 
+# interface variants that the self-consistent irradiation check does not disfavor
+NOT_DISF = ["m_1.0", "m_2.0", "no_field_enh", "gauss_up0.3", "gauss_dn0.3"]
+
+
 def _rng(lo, hi, f="{:.2f}"):
     """Numeric range in math mode, so that negative ends render as minus signs."""
     if f.format(lo) == f.format(hi):
@@ -179,12 +183,18 @@ def main():
     # the same shares without the gradient-at-start path model (its off-state convergence is
     # the poorest of the path models; see path_convergence_gs.csv)
     # the same shares over the interface variants that the measurements do not disfavor
-    # (weak enhancement m* = 1, 2 and plain SRH; m* <= 0.5 and Schenk are disfavored, Sec. 5.2)
-    weak = cl[cl["it"].isin(["m_1.0", "m_2.0", "no_field_enh"])]
+    # (weak enhancement m* = 1, 2, plain SRH, and the two off-midgap Gaussians, which the
+    # self-consistent irradiation check does not disfavor; src.analysis.gapfill_numbers)
+    weak = cl[cl["it"].isin(NOT_DISF)]
     N["EnsNweak"] = str(len(weak))
     wk = weak.drop(columns=["path", "params", "it"]).mean()
     for i, c in enumerate(mf.CLAIMS, 1):
         N[f"ClaimEnsWeak{LET[i]}"] = f"{100 * wk[c]:.0f}"
+    # sensitivity: also count the variant whose self-consistent check did not converge
+    wp = cl[cl["it"].isin(NOT_DISF + ["sigma_n100p"])]
+    N["EnsNweakPlus"] = str(len(wp))
+    wpa = wp.drop(columns=["path", "params", "it"]).mean()
+    N["ClaimEnsWeakPlusA"] = f"{100 * wpa[next(iter(mf.CLAIMS))]:.0f}"
     nogs = cl[cl.path != "gradient_start"]
     N["EnsNnoGs"] = str(len(nogs))
     fr_ng = nogs.drop(columns=["path", "params", "it"]).mean()
@@ -236,6 +246,9 @@ def main():
         index="it", columns="device", values="Dx")
     wanp = os.path.join(MF, "wan_residuals.csv")
     wan = pd.read_csv(wanp) if os.path.exists(wanp) else None
+    hf_strong = {}
+    ddp = os.path.join("results", "validation", "wan2011_dd.csv")
+    wdd = pd.read_csv(ddp) if os.path.exists(ddp) else None
     for v in mf.IT_VARIANTS:
         e = ea.loc[v]
         row = [IT_LABEL[v], _rng(sinf.loc[v].min(), sinf.loc[v].max()),
@@ -244,15 +257,30 @@ def main():
             w = wan[(wan.path == "rows_cols_max") & (wan["it"] == v) & (wan.device == "hfo2") & (wan.L_IN_nm <= 25)
                     & np.isclose(wan.D_it, 1e11) & (wan.offset_nm == 0)]   # same convention as validation_figs
             row.append(f"${w.bias.mean():+.2f}$")
-            tag = {"m_2.0": "Mtwo", "no_field_enh": "Srh", "m_0.5": "Mhalf", "nominal": "Nom", "m_1.0": "Mone"}.get(v)
+            if wdd is not None:
+                g = wdd[(wdd.variant == v) & np.isclose(wdd.D_it, 1e11)]
+                row.append(f"${g.bias_dd.mean():+.2f}$" if len(g) else "--")
+            tag = {"m_2.0": "Mtwo", "no_field_enh": "Srh", "m_0.5": "Mhalf", "nominal": "Nom", "m_1.0": "Mone",
+                   "m_0.1": "Mtenth", "sigma_1e-14": "SigHi", "schenk": "Schenk"}.get(v)
             if tag:
                 N[f"WanHfBias{tag}"] = f"{w.bias.mean():+.2f}"
+            if v not in ("m_1.0", "m_2.0", "no_field_enh"):      # strong-enhancement family
+                hf_strong[v] = w.bias.mean()
         rows.append(" & ".join(row) + r" \\")
     if wan is not None:
         w0 = wan[(wan.device == "hfo2") & (wan.L_IN_nm <= 25) & (wan.D_it == 0) & (wan.path == "rows_cols_max")
                  & (wan["it"] == "nominal") & (wan.offset_nm == 0)]
-        rows.append(r"\midrule" + "\n" + rf"no interface traps ($\Dit=0$) & -- & -- & -- & ${w0.bias.mean():+.2f}$ \\")
+        rows.append(r"\midrule" + "\n" + rf"no interface traps ($\Dit=0$) & -- & -- & -- & ${w0.bias.mean():+.2f}$"
+                    + (f" & ${wdd[wdd.D_it == 0].bias_dd.mean():+.2f}$" if wdd is not None else "") + r" \\")
     open(os.path.join(GEN, "tab_itvar.tex"), "w").write("\n".join(rows) + "\n")
+    if hf_strong:
+        # HfO2 excess current over the strong-enhancement family: spread, how many land within
+        # 0.3 decade, how many overshoot by more than one decade
+        b = pd.Series(hf_strong)
+        N["WanHfStrongLo"], N["WanHfStrongHi"] = f"{b.min():+.2f}", f"{b.max():+.2f}"
+        N["WanHfStrongN"] = str(len(b))
+        N["WanHfStrongNclose"] = str(int((b.abs() <= 0.3).sum()))
+        N["WanHfStrongNover"] = str(int((b > 1.0).sum()))
     if wan is not None:
         w = wan[(wan.device == "hfo2") & (wan.L_IN_nm <= 25) & np.isclose(wan.D_it, 1e11) & (wan.path == "rows_cols_max")
                 & (wan.offset_nm == 0)]

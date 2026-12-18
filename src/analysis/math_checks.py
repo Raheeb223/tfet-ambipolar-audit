@@ -370,7 +370,17 @@ def check_ensemble(M):
                        cv.size, mism, 0, mism == 0, "cells"))
 
     it = cv.index.get_level_values("it")
-    sets = {"Ens": cv, "EnsEnh": cv[it != "no_field_enh"], "EnsStrong": cv[~it.isin(weak)]}
+    # not disfavored by the irradiation check: weak enhancement, plus every strong variant whose
+    # self-consistent overprediction ratio is <= 1 (derived here from the check's output)
+    fam = pd.read_csv(os.path.join("results", "validation", "ding2014_family_dd.csv"))
+    passed = set(fam[fam.converged.astype(bool) & (fam.ratio_dd_min <= 1)].variant)
+    not_disf = {"m_1.0", "m_2.0", "no_field_enh"} | passed
+    sets = {"Ens": cv, "EnsEnh": cv[it != "no_field_enh"], "EnsStrong": cv[~it.isin(weak)],
+            "EnsWeak": cv[it.isin(not_disf)]}
+    if "EnsNweak" in M:
+        n_w = int((it.isin(not_disf)).sum())
+        recs.append(record("D", f"not-disfavored set from the irradiation check: {n_w} models", 1,
+                           abs(n_w - macro_value(M["EnsNweak"])), 0, n_w == macro_value(M["EnsNweak"]), "models"))
     bad, n = 0, 0
     for tag, s in sets.items():
         for i, c in enumerate(cv.columns):
