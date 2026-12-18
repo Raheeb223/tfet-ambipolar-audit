@@ -30,6 +30,9 @@ ANALYSIS = [
     "src.analysis.coverage",
     "src.analysis.figures",
     "src.analysis.checks_numbers",
+    "src.analysis.dd_wan_numbers",
+    "src.analysis.dd_wan_numbers --D 1e12",
+    "src.analysis.dd_wan_numbers --mu high",
     "src.analysis.robustness_figs",
     "src.analysis.dd_numbers",
     "src.analysis.dd_ding_numbers",
@@ -37,6 +40,8 @@ ANALYSIS = [
     "src.analysis.dd_profile_figs",
     "src.analysis.dd_mesh_numbers",
     "src.analysis.dd_batch_numbers",
+    "src.audit.ding_family --dd",   # from the cached runs; no re-solve
+    "src.analysis.gapfill_numbers",
     "src.audit.ea_mass_scan --summary --numbers",   # from its cached CSV; no re-solve
     "src.analysis.math_checks",
 ]

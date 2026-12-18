@@ -13,8 +13,8 @@ authors:
     affiliation: "Department of Electrical and Electronic Engineering, BRAC University, Dhaka, Bangladesh"
 repository-code: "https://github.com/Raheeb223/tfet-ambipolar-audit"
 license: MIT
-version: 1.2.0
-date-released: 2026-12-16
+version: 1.2.1
+date-released: 2026-12-19
 keywords:
   - tunnel FET
   - ambipolar current

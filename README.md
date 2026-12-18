@@ -116,6 +116,13 @@ Run times are for a desktop CPU.
 .venv\Scripts\python -m src.analysis.dd_mesh_numbers  # numbers_dd_mesh.tex
 .venv\Scripts\python -m src.audit.dd_batch --workers 7  # DD ranking-stability and geometry batch (~1 day)
 .venv\Scripts\python -m src.analysis.dd_batch_numbers  # numbers_dd_batch.tex (trap variants, geometry matrix, self-consistent)
+.venv\Scripts\python -m src.audit.ding_family --fq     # irradiation check, all strong variants (post-processed)
+.venv\Scripts\python -m src.audit.dd_ding --mu doping --tag mudoping_family_<v> --variants <v> --traps-only --descending   # each strong variant
+.venv\Scripts\python -m src.audit.ding_family --dd     # ding2014_family_dd.csv (self-consistent, all strong variants)
+.venv\Scripts\python -m src.audit.dd_wan --L 10 --variants <v> --with-zero   # HfO2 TFETs self-consistent (also --L 25; --D 1e12; --mu high --variants nominal m_0.1 for the bulk-mobility bound)
+.venv\Scripts\python -m src.analysis.dd_wan_numbers   # wan2011_dd.csv (and --D 1e12 -> wan2011_dd_D1e+12.csv; --mu high -> wan2011_dd_muhigh.csv)
+.venv\Scripts\python -m src.audit.dd_rank_gauss       # DD rank runs for the two off-midgap Gaussians (~2.5 h)
+.venv\Scripts\python -m src.analysis.gapfill_numbers  # numbers_gapfill.tex (irradiation, HfO2 and Gaussian checks with transport)
 # last: independent re-derivation of every derived number (exit code 1 if any check fails)
 .venv\Scripts\python -m src.analysis.math_checks
 # consistency of the manuscript (macros, abstract length, page count, wording rules)
