@@ -105,6 +105,7 @@ Run times are for a desktop CPU.
 .venv\Scripts\python -m src.audit.dd_check --mu doping --dits 3.162e11 3.162e12 --tag split_nom_mudoping
 .venv\Scripts\python -m src.audit.dd_check --mu doping --m-tunnel 2 --dits 3.162e11 3.162e12 --tag split_m2_mudoping
 .venv\Scripts\python -m src.analysis.dd_split_numbers   # numbers_dd_split.tex (self-consistent D_it-split slopes)
+.venv\Scripts\python -m src.audit.dd_srh_benchmark   # known-answer SRH diode benchmark of the DD coupling, numbers_srhbench.tex (~11 min)
 .venv\Scripts\python -m src.validation.onstate_calibration   # separate on-state calibration, numbers_onstate.tex (needs the biswas2012 and wan2011 caches)
 .venv\Scripts\python -m src.validation.holdout score   # score holdout measurements against the frozen predictions (docs/holdout_protocol.md)
 .venv\Scripts\python -m src.audit.ea_mass_scan        # activation energy vs Hurkx mass (diagnostic, numbers_eamass.tex)

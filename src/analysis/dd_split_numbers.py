@@ -204,6 +204,9 @@ def loss_table(m):
     m["DdSTwelveSpreadMax"] = f"{max(max(v) - min(v) for v in Sd.values()):.1f}"
     m["DdSTwelveDwfLo"] = f"{min(v[3] for v in Sd.values()):.1f}"
     m["DdSTwelveDwfHi"] = f"{max(v[3] for v in Sd.values()):.1f}"
+    # the same, per mobility model (Low: constant low, Dop: doping-dependent, High: constant high)
+    for tag, v in Sd.items():
+        m[f"DdSTwelve{tag}Lo"], m[f"DdSTwelve{tag}Hi"] = f"{min(v):.1f}", f"{max(v):.1f}"
     # self-consistent loss at 1e12, nominal traps, over the three mobility models
     m["LossTwelveDdLo"], m["LossTwelveDdHi"] = rng_tab(twelve)
     # loss at the lower split density as printed in the table (DD, Masetti mobility)
