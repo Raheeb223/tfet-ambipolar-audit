@@ -62,6 +62,7 @@ also enables DEVSIM's 128-bit extended precision.
 .venv\Scripts\python -m src.audit.dd_check
 .venv\Scripts\python -m src.audit.dd_batch --workers 7
 .venv\Scripts\python -m src.audit.dd_wan --L 10 --variants nominal --with-zero
+.venv\Scripts\python -m src.audit.dd_srh_benchmark   # known-answer SRH diode benchmark of the coupling
 
 # figures
 .venv\Scripts\python -m src.analysis.figures

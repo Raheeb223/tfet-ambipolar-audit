@@ -1,0 +1,28 @@
+{
+  "title": "tfet-ambipolar-audit: code and data for 'Ambipolar suppression in silicon tunnel FETs is trap-limited only under strong field enhancement'",
+  "upload_type": "software",
+  "license": "MIT",
+  "creators": [
+    {
+      "name": "Sadman, Raheeb",
+      "affiliation": "BRAC University"
+    },
+    {
+      "name": "Rayhan, Md. Nasim",
+      "affiliation": "BRAC University"
+    },
+    {
+      "name": "Saha, Gourab",
+      "affiliation": "BRAC University"
+    }
+  ],
+  "keywords": [
+    "tunnel FET",
+    "ambipolar current",
+    "trap-assisted tunneling",
+    "band-to-band tunneling",
+    "DEVSIM",
+    "TCAD"
+  ],
+  "description": "Simulation and analysis code, configuration files and digitized data that regenerate every figure, table and quoted number of the paper."
+}
