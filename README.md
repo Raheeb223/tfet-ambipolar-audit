@@ -117,6 +117,7 @@ Run times are for a desktop CPU.
 .venv\Scripts\python -m src.analysis.dd_mesh_numbers  # numbers_dd_mesh.tex
 .venv\Scripts\python -m src.audit.dd_batch --workers 7  # DD ranking-stability and geometry batch (~1 day)
 .venv\Scripts\python -m src.analysis.dd_batch_numbers  # numbers_dd_batch.tex (trap variants, geometry matrix, self-consistent)
+.venv\Scripts\python -m src.audit.dd_reltol_check   # control of the relaxed Newton criterion (SOI, 20 nm LDD), numbers_reltol.tex (~5 min)
 .venv\Scripts\python -m src.audit.ding_family --fq     # irradiation check, all strong variants (post-processed)
 .venv\Scripts\python -m src.audit.dd_ding --mu doping --tag mudoping_family_<v> --variants <v> --traps-only --descending   # each strong variant
 .venv\Scripts\python -m src.audit.ding_family --dd     # ding2014_family_dd.csv (self-consistent, all strong variants)

@@ -11,8 +11,9 @@ Definitions as in src.analysis.dd_numbers: D_x is the density at which the techn
 doubles, I(D_x) = 2 I(0), from log interpolation of I - I(0) on the D_it grid; the suppression is
 S = log10(I_ref / I_tech) at the same D_it; the loss is S(0) - S(1e12).
 
-Runs that did not converge are reported, not dropped silently: the single-gate SOI device did not
-converge self-consistently, and the t_si = 20 nm LDD device did not converge at 1e10 and 1e11.
+Runs that did not converge are reported, not dropped silently (printed as "failed"). The
+single-gate SOI geometry and the t_si = 20 nm LDD device are solved with the Newton criterion
+1e-6 instead of 1e-12 (src.devices.tfet_dd.REL_ERROR); with 1e-12 they did not converge.
 
 Run:  python -m src.analysis.dd_batch_numbers  -> paper/generated/numbers_dd_batch.tex,
                                                   results/transport_dd/dd_batch_summary.csv
@@ -136,7 +137,7 @@ def geom_set(m, summary, rank):
     m["DdGeomSgConverged"] = str(int(sg_ok.sum()))
     Ds = [1e10, 1e11, 1e12]
     loss_m2, ok_dx, ok1, n1 = [], [], 0, 0
-    for geom in ["nominal"] + [x for x in GEOMS if x != "sg"]:
+    for geom in ["nominal"] + GEOMS:
         for v in ("nominal", "m_2.0"):
             d = allg[(allg.geom == geom) & ((allg.variant == v) | (allg.D_it == 0))]
             for t in TECHS:
@@ -153,7 +154,7 @@ def geom_set(m, summary, rank):
                 S1 = {t: np.log10(cur(d, "reference", 1e12, -1.0) / cur(d, t, 1e12, -1.0)) for t in TECHS}
                 n1 += 1
                 ok1 += order(S0) == order(S1)
-    m["DdGeomNgeom"] = str(len(GEOMS) - 1)
+    m["DdGeomNgeom"] = str(len(GEOMS))
     m["DdGeomStableOne"] = str(ok1)
     m["DdGeomNstable"] = str(n1)
     # nominal traps: crossover in every geometry except the 5 nm film
@@ -168,6 +169,14 @@ def geom_set(m, summary, rank):
            np.isclose(g.Vg, -0.2) & np.isclose(g.D_it, 1e12)].iloc[0]
     m["DdGeomTsiFiveHGChoke"] = f"{gf.I_fqf_it / gf.I_dd_it:.0f}"
     m["DdGeomLossMtwoMax"] = f"{np.ceil(max(loss_m2) * 10) / 10:.1f}"
+    # single-gate SOI vs the 20 nm double gate (same gate-to-back distance): every technique is
+    # trap-limited with nominal traps in both, and the m* = 2 crossovers agree
+    gs = {(s["mu"], s["variant"], s["device"]): s for s in summary if s["set"] == "geom"}
+    assert all(gs[("sg", "nominal", t)]["flag"] == "<" for t in TECHS)
+    pair = [(gs[("sg", "m_2.0", t)], gs[("tsi20", "m_2.0", t)]) for t in TECHS]
+    assert all(a["flag"] == b["flag"] for a, b in pair)
+    diff = [abs(a["Dx"] / b["Dx"] - 1) for a, b in pair if a["flag"] == ""]
+    m["DdGeomSgTsiTwentyPct"] = f"{np.ceil(100 * max(diff)):.0f}"
     print("failed (geom, device):", failed)
 
 
