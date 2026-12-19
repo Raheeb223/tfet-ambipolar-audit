@@ -63,6 +63,7 @@ also enables DEVSIM's 128-bit extended precision.
 .venv\Scripts\python -m src.audit.dd_batch --workers 7
 .venv\Scripts\python -m src.audit.dd_wan --L 10 --variants nominal --with-zero
 .venv\Scripts\python -m src.audit.dd_srh_benchmark   # known-answer SRH diode benchmark of the coupling
+.venv\Scripts\python -m src.audit.dd_reltol_check    # control of the relaxed Newton criterion (SOI geometry, 20 nm LDD)
 
 # figures
 .venv\Scripts\python -m src.analysis.figures

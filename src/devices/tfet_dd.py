@@ -55,6 +55,13 @@ ECE, HCE = "ElectronContinuityEquation", "HoleContinuityEquation"
 EXT = ("Gn0", "Gp0", "dGn_dn", "dGn_dp", "dGp_dn", "dGp_dp", "n_ref", "p_ref")
 MU_N, MU_P = 70.0, 50.0          # cm^2/Vs, low-end (as src.audit.qf_validity)
 DOPING = "doping"                 # mobility sentinel: doping-dependent (Masetti) mobility
+# Newton relative-update criterion: 1e-12 for every run in the paper except the single-gate SOI
+# geometry and the LDD device in the 20 nm film. Their coupled solve converges quadratically to
+# a relative update of ~1e-8 and then jitters at a round-off floor of 1e-11..1e-7 without
+# diverging, so 1e-12 is never met; there 1e-6 is used (src.audit.dd_check --rel-error; the
+# quadratic step from it lands at ~1e-8). Control: on the double-gate reference at D_it = 1e12
+# the two criteria give the same terminal currents to 4e-8 relative.
+REL_ERROR = 1e-12
 # Masetti et al., IEEE TED 30, 764 (1983), Si at 300 K, leading Caughey-Thomas term
 # (mu_min, mu_max, C_r, alpha); the small mu_1/C_s high-doping correction is omitted
 MASETTI = {"n": (68.5, 1414.0, 9.20e16, 0.711), "p": (44.9, 470.5, 2.23e17, 0.719)}
@@ -357,7 +364,7 @@ def _newton(dd, nodes, vals, lam=1.0):
     for nm in EXT:
         v = vals[nm] if nm in ("n_ref", "p_ref") else lam * vals[nm]
         ds.set_node_values(device=dd.name, region=SI, name=nm, values=list(nodes.nodes(v)))
-    ds.solve(type="dc", absolute_error=1e10, relative_error=1e-12, maximum_iterations=60)
+    ds.solve(type="dc", absolute_error=1e10, relative_error=REL_ERROR, maximum_iterations=60)
 
 
 def _newton_continued(dd, nodes, vals, lam0=1e-4, verbose=False):
