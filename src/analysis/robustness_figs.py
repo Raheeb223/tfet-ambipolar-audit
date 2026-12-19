@@ -270,7 +270,7 @@ def main():
     if wan is not None:
         w0 = wan[(wan.device == "hfo2") & (wan.L_IN_nm <= 25) & (wan.D_it == 0) & (wan.path == "rows_cols_max")
                  & (wan["it"] == "nominal") & (wan.offset_nm == 0)]
-        rows.append(r"\midrule" + "\n" + rf"no interface traps ($\Dit=0$) & -- & -- & -- & ${w0.bias.mean():+.2f}$"
+        rows.append(rf"no interface traps ($\Dit=0$) & -- & -- & -- & ${w0.bias.mean():+.2f}$"
                     + (f" & ${wdd[wdd.D_it == 0].bias_dd.mean():+.2f}$" if wdd is not None else "") + r" \\")
     open(os.path.join(GEN, "tab_itvar.tex"), "w").write("\n".join(rows) + "\n")
     if hf_strong:
