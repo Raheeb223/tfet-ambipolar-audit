@@ -8,9 +8,12 @@ BTBT (rows and columns), tau = 1e-7 s, uniform D_it, nominal Hurkx enhancement, 
 
 Run:  python -m src.audit.dd_check [--refine 1] [--mu high] [--devices ...] [--dits ...]
                                   [--audit configs/geom_tsi5.yaml] [--variant m_2.0] [--out DIR]
+                                  [--rel-error 1e-6]
       -> results/transport_dd/dd_compare[_<tag>].csv
 --variant takes a trap-model variant name of src.audit.model_form.IT_VARIANTS (default nominal);
 --audit takes any audit config (device matrix, geometry); the defaults reproduce the paper runs.
+--rel-error sets the Newton relative-update criterion (default 1e-12; 1e-6 for the single-gate
+SOI geometry and the 20 nm-film LDD device, see src.devices.tfet_dd.REL_ERROR).
 """
 
 import argparse
@@ -100,7 +103,9 @@ def main():
     ap.add_argument("--audit", default="configs/audit_calibrated.yaml")
     ap.add_argument("--out", default=OUT)
     ap.add_argument("--tag", default="")
+    ap.add_argument("--rel-error", type=float, default=dd.REL_ERROR)
     a = ap.parse_args()
+    dd.REL_ERROR = a.rel_error
     from src.audit.model_form import IT_VARIANTS
     ch = dict(IT_VARIANTS[a.variant])
     if a.m_tunnel is not None:

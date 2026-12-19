@@ -34,6 +34,8 @@ MUS = ["low", "doping", "high"]
 GEOMS = ["tsi5", "tsi20", "lg30", "tox3", "nd5e19", "sg", "vd05"]
 GEOM_DITS = [0.0, 1e10, 1e11, 1e12]
 GEOM_VARIANTS = ["nominal", "m_2.0"]
+# Newton criterion above the round-off floor (src.devices.tfet_dd.REL_ERROR); device None = all
+GEOM_REL_ERROR = {("sg", None): 1e-6, ("tsi20", "low_drain_doping"): 1e-6}
 
 
 def jobs(sets):
@@ -84,6 +86,10 @@ def run_job(job):
     cmd = [sys.executable, "-m", "src.audit.dd_check", "--mu", mu, "--devices", d,
            "--variant", v, "--audit", audit, "--out", out_dir(job), "--tag", tag(job),
            "--dits", *[repr(float(x)) for x in dits]]
+    g = job[0][len("geom_"):] if job[0].startswith("geom_") else None
+    rel = GEOM_REL_ERROR.get((g, d), GEOM_REL_ERROR.get((g, None)))
+    if rel:
+        cmd += ["--rel-error", repr(rel)]
     t0 = time.time()
     with open(os.path.join(logs, tag(job) + ".log"), "w") as f:
         rc = subprocess.call(cmd, stdout=f, stderr=subprocess.STDOUT, env=env)
