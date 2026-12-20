@@ -7,7 +7,6 @@ license = { text = "MIT" }
 authors = [
     { name = "Raheeb Sadman" },
     { name = "Md. Nasim Rayhan" },
-    { name = "Gourab Saha" },
 ]
 requires-python = ">=3.10,<3.13"
 

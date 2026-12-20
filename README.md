@@ -2,7 +2,7 @@
 
 Simulation code for the paper
 
-> R. Sadman, M. N. Rayhan and G. Saha, *Ambipolar suppression in silicon tunnel FETs is trap-limited only
+> R. Sadman and M. N. Rayhan, *Ambipolar suppression in silicon tunnel FETs is trap-limited only
 > under strong field enhancement: self-consistent simulation and a trap-density crossover test*, submitted to *Micro and Nanostructures* (under review).
 
 The code computes how much of the ambipolar-current suppression of four drain-side
