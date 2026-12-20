@@ -326,14 +326,19 @@ def main():
     open(os.path.join(GEN, "tab_geom.tex"), "w").write("\n".join(lines) + "\n")
     # claim 4 (HG, UL, DWF lose < 0.1 dec at 1e12, -1 V): the devices that break it, and by how much
     c4 = "C4_m1V_HG_UL_DWF_loss_lt_0p1"
-    fails = []
+    fails, worsts = [], []
     for lab, m in devs.items():
         if not mf.CLAIMS[c4](m):
             worst = max(("heterogate", "gd_underlap", "dual_wf_gate"),
                         key=lambda k: m[-1.0][k]["S0"] - m[-1.0][k]["S_1e+12"])
-            fails.append(f"{lab} ({SHORT[worst]}, "
-                         f"{m[-1.0][worst]['S0'] - m[-1.0][worst]['S_1e+12']:.2f}\\,dec)")
-    N["ClaimDevFailD"] = "; ".join(fails)
+            worsts.append(worst)
+            loss = m[-1.0][worst]['S0'] - m[-1.0][worst]['S_1e+12']
+            name = lab if lab.startswith("$") else f"the {lab[0].lower()}{lab[1:]} device"
+            fails.append((name, worst, loss))
+    one = len(set(worsts)) == 1
+    parts = [f"{n} ({'' if one else SHORT[w] + ', '}{l:.2f}\\,dec)" for n, w, l in fails]
+    N["ClaimDevFailTech"] = SHORT[worsts[0]] if one else "the worst technique"
+    N["ClaimDevFailD"] = (", ".join(parts[:-1]) + " and " + parts[-1]) if len(parts) > 1 else "".join(parts)
     # deviation from the ceiling near the off state, over all matrix devices
     N["DevNearCeilTwoMax"] = f"{max(abs(m[-0.2][k]['S_1e+12'] - m[-0.2][k]['S_inf']) for m in devs.values() for k in TECHS):.1f}"
     alld = [m[-0.2][k]["Dx"] for m in devs.values() for k in TECHS]
